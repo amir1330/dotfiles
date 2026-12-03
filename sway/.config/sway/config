@@ -33,9 +33,9 @@ set $right l
 set $term kitty
 
 # Your preferred application launcher
-set $menu rh-shell apps
+set $menu ~/.local/bin/rh-shell apps
 set $file rofi -show filebrowser | swaymsg
-set $run rh-shell run
+set $run ~/.local/bin/rh-shell run
 set $browser qutebrowser
 set $fileexp /usr/bin/nautilus --new-window
 
@@ -108,7 +108,7 @@ input type:pointer {
     bindsym --to-code $mod+v exec cliphist list | rofi -dmenu | cliphist decode | wl-copy
 
     # Wallpaper picker
-    bindsym --to-code $mod+Shift+w exec rh-shell wall
+    bindsym --to-code $mod+Shift+w exec ~/.local/bin/rh-shell wall
     # night mode
     bindsym --to-code $mod+Ctrl+Shift+n exec wlsunset -T 5000
     # disable nightmode
@@ -291,6 +291,6 @@ bindsym --to-code $mod+r mode "resize"
 # Status Bar: rh-shell (Rust, layer-shell). Waybar stays installed as fallback:
 # swap the line below for `bar swaybar_command waybar`.
 #
-exec --no-startup-id rh-shell bar
+exec --no-startup-id ~/.local/bin/rh-shell bar
 
 

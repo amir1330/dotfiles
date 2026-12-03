@@ -33,9 +33,9 @@ set $right l
 set $term kitty
 
 # Your preferred application launcher
-set $menu rh-picker apps
+set $menu rh-shell apps
 set $file rofi -show filebrowser | swaymsg
-set $run rh-picker run
+set $run rh-shell run
 set $browser qutebrowser
 set $fileexp /usr/bin/nautilus --new-window
 
@@ -45,7 +45,7 @@ default_floating_border pixel 4
 # rh-picker: sheet that drops from the bar (bar height 34, 1920x1200)
 for_window [app_id="rh-picker"] floating enable, border none
 for_window [title="rh-picker:apps"] resize set 760 486, move absolute position 580 34
-for_window [title="rh-picker:wall"] resize set 1040 666, move absolute position 440 34
+for_window [title="rh-picker:wall"] resize set 1040 560, move absolute position 440 34
 for_window [title="rh-picker:run"] resize set 720 120, move absolute position 600 34
 output * bg /home/amir1330/Wallpapers/gruvbox-lake-cabin.jpg fill
 output eDP-1 max_render_time 1
@@ -108,7 +108,7 @@ input type:pointer {
     bindsym --to-code $mod+v exec cliphist list | rofi -dmenu | cliphist decode | wl-copy
 
     # Wallpaper picker
-    bindsym --to-code $mod+Shift+w exec rh-picker wall
+    bindsym --to-code $mod+Shift+w exec rh-shell wall
     # night mode
     bindsym --to-code $mod+Ctrl+Shift+n exec wlsunset -T 5000
     # disable nightmode
@@ -288,9 +288,9 @@ bindsym --to-code $mod+r mode "resize"
     bindsym --to-code $mod+c exec ~/.local/bin/hex dictation toggle
 
 #
-# Status Bar:
+# Status Bar: rh-shell (Rust, layer-shell). Waybar stays installed as fallback:
+# swap the line below for `bar swaybar_command waybar`.
 #
-# Read `man 5 sway-bar` for more information about this section.
-bar swaybar_command waybar
+exec --no-startup-id rh-shell bar
 
 

@@ -42,12 +42,7 @@ set $fileexp /usr/bin/nautilus --new-window
 default_border pixel 4
 default_floating_border pixel 4
 ### Output configuration
-# rh-picker: sheet that drops from the bar (bar height 34, 1920x1200)
-for_window [app_id="rh-picker"] floating enable, border none
-for_window [title="rh-picker:apps"] resize set 760 486, move absolute position 580 34
-for_window [title="rh-picker:wall"] resize set 1040 560, move absolute position 440 34
-for_window [title="rh-picker:run"] resize set 720 120, move absolute position 600 34
-output * bg /home/amir1330/Wallpapers/gruvbox-lake-cabin.jpg fill
+output * bg /home/amir1330/Wallpapers/wallpaper_3.png fill
 output eDP-1 max_render_time 1
 
 client.focused          $yellow $accent $darkgray $yellow $yellow

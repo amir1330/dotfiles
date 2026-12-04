@@ -15,7 +15,7 @@ exec --no-startup-id ~/.config/sway/scripts/nautilus-preload.sh
 # Idle policy: no time-based autolock (removed per user). Lock happens on
 # lid close and always before any sleep. Lid-close suspend (180s) is
 # scheduled by lid.sh, cancelled on lid open.
-exec swayidle -w before-sleep '~/.config/sway/scripts/lock.sh'
+exec swayidle -w before-sleep '~/.config/sway/scripts/lock.sh' resume 'systemctl --user restart rh-shell-bar.service'
 # Lid: lock + panel off on close, panel back on open.
 bindswitch --reload --locked lid:on exec ~/.config/sway/scripts/lid.sh close
 bindswitch --reload --locked lid:off exec ~/.config/sway/scripts/lid.sh open
@@ -286,6 +286,6 @@ bindsym --to-code $mod+r mode "resize"
 # Status Bar: rh-shell (Rust, layer-shell). Waybar stays installed as fallback:
 # swap the line below for `bar swaybar_command waybar`.
 #
-exec --no-startup-id ~/.local/bin/rh-shell bar
+exec --no-startup-id sh -c 'sleep 1; systemctl --user restart rh-shell-bar.service'
 
 

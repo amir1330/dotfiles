@@ -261,6 +261,7 @@ bindsym --to-code $mod+r mode "resize"
     bindsym --to-code --release $mod+Ctrl+s exec ~/.config/sway/scripts/qc-shot.sh window
 
     # window rules
+for_window [title="Quick Capture"] floating enable, move position center
     for_window [app_id="org.gnome.Characters"] floating enable
     for_window [app_id="galculator"] floating enable
     for_window [app_id="org.telegram.desktop"] floating enable

@@ -1,0 +1,93 @@
+diff --git a/quickCapture/QuickCaptureModal.qml b/quickCapture/QuickCaptureModal.qml
+index d67b128..64d53dc 100644
+--- a/quickCapture/QuickCaptureModal.qml
++++ b/quickCapture/QuickCaptureModal.qml
+@@ -3756,7 +3756,7 @@ Item {
+         if (window.handleSelectedStrokeMoveShortcut(event))
+             return;
+ 
+-        const token = Helpers.shortcutToken(event.key, Qt);
++        const token = Helpers.shortcutToken(event.key, Qt, event.nativeScanCode);
+         const hasCtrl = event.modifiers & Qt.ControlModifier;
+ 
+         if (window.handleEscapeShortcut(event))
+@@ -3873,7 +3873,7 @@ Item {
+                 return true;
+             }
+             if (event.modifiers & Qt.ControlModifier) {
+-                const token = Helpers.shortcutToken(event.key, Qt);
++                const token = Helpers.shortcutToken(event.key, Qt, event.nativeScanCode);
+                 if (window.handleColorShortcut(event, token))
+                     return true;
+                 if ((event.modifiers & Qt.ShiftModifier) && token === "S") {
+@@ -3886,7 +3886,7 @@ Item {
+         }
+ 
+         if (event.modifiers & Qt.ControlModifier) {
+-            const token = Helpers.shortcutToken(event.key, Qt);
++            const token = Helpers.shortcutToken(event.key, Qt, event.nativeScanCode);
+             if (window.handleColorShortcut(event, token))
+                 return true;
+             if ((event.modifiers & Qt.ShiftModifier) && token === "S") {
+diff --git a/quickCapture/components/core/Helpers.js b/quickCapture/components/core/Helpers.js
+index ad99d39..5935a55 100644
+--- a/quickCapture/components/core/Helpers.js
++++ b/quickCapture/components/core/Helpers.js
+@@ -185,7 +185,17 @@ function formatCounter(n, format) {
+  * @param {object} Qt - The Qt object.
+  * @returns {string} The token string.
+  */
+-function shortcutToken(key, Qt) {
++function shortcutToken(key, Qt, scanCode) {
++    // Physical-key map: layout independent (RU/EN both work).
++    const byScan = {
++        24: "Q", 25: "W", 26: "E", 27: "R", 28: "T", 29: "Y", 30: "U",
++        31: "I", 32: "O", 33: "P", 38: "A", 39: "S", 40: "D", 41: "F",
++        42: "G", 43: "H", 44: "J", 45: "K", 46: "L", 52: "Z", 53: "X",
++        54: "C", 55: "V", 56: "B", 57: "N", 58: "M",
++        20: "T", 21: "Y", 22: "U", 23: "I", 19: "R"
++    };
++    if (scanCode && byScan[scanCode]) return byScan[scanCode];
++
+     switch (key) {
+     case Qt.Key_QuoteLeft:
+         return "`";
+@@ -259,6 +269,38 @@ function shortcutToken(key, Qt) {
+         return "X";
+     case Qt.Key_Y:
+         return "Y";
++    // Russian layout: map by physical key position so tool shortcuts keep
++    // working while RU is active. Typing is handled before this function.
++    case Qt.Key_Cyrillic_shorti: return "Q";
++    case Qt.Key_Cyrillic_tse: return "W";
++    case Qt.Key_Cyrillic_u: return "E";
++    case Qt.Key_Cyrillic_ka: return "R";
++    case Qt.Key_Cyrillic_ie: return "T";
++    case Qt.Key_Cyrillic_en: return "Y";
++    case Qt.Key_Cyrillic_ghe: return "U";
++    case Qt.Key_Cyrillic_sha: return "I";
++    case Qt.Key_Cyrillic_shcha: return "O";
++    case Qt.Key_Cyrillic_ze: return "P";
++    case Qt.Key_Cyrillic_ef: return "A";
++    case Qt.Key_Cyrillic_yeru: return "S";
++    case Qt.Key_Cyrillic_ve: return "D";
++    case Qt.Key_Cyrillic_a: return "F";
++    case Qt.Key_Cyrillic_pe: return "G";
++    case Qt.Key_Cyrillic_er: return "H";
++    case Qt.Key_Cyrillic_o: return "J";
++    case Qt.Key_Cyrillic_el: return "K";
++    case Qt.Key_Cyrillic_de: return "L";
++    case Qt.Key_Cyrillic_zhe: return ";";
++    case Qt.Key_Cyrillic_e: return "'";
++    case Qt.Key_Cyrillic_ya: return "Z";
++    case Qt.Key_Cyrillic_che: return "X";
++    case Qt.Key_Cyrillic_es: return "C";
++    case Qt.Key_Cyrillic_em: return "V";
++    case Qt.Key_Cyrillic_i: return "B";
++    case Qt.Key_Cyrillic_te: return "N";
++    case Qt.Key_Cyrillic_softsign: return "M";
++    case Qt.Key_Cyrillic_be: return ",";
++    case Qt.Key_Cyrillic_yu: return ".";
+     case Qt.Key_Z:
+         return "Z";
+     default:

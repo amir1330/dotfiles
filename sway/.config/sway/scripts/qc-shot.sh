@@ -18,10 +18,15 @@ case "$mode" in
     geom="$(slurp -b 00000066 -d)" || exit 0
     ;;
   window)
-    geom="$(swaymsg -t get_tree | jq -r '
-      .. | objects | select(.focused? == true and .pid? != null and .rect?)
-      | .rect | "\(.x),\(.y) \(.width)x\(.height)"' | head -1)"
-    [ -n "$geom" ] || exit 0
+    # Draw every window as a clickable box; slurp -r snaps to them.
+    boxes="$(swaymsg -t get_tree | jq -r '
+      .. | objects
+      | select(.pid? != null and .visible? == true and .rect?
+               and .rect.width > 20 and .rect.height > 20)
+      | [.rect.x, .rect.y, .rect.width, .rect.height] | @tsv' \
+      | awk -F'\t' '{printf "%d,%d %dx%d\n", $1, $2, $3, $4}')"
+    [ -n "$boxes" ] || exit 0
+    geom="$(printf '%s\n' "$boxes" | slurp -r -b 00000066 -d)" || exit 0
     ;;
   *)
     echo "usage: qc-shot.sh full|region|window" >&2
@@ -35,4 +40,8 @@ else
   grim "$file"
 fi
 
-exec dms ipc call quickCapture openImage "$file" edit >/dev/null
+dms ipc call quickCapture openImage "$file" edit >/dev/null
+
+# The annotator is a normal toplevel; sway would tile it. Float and center it.
+(sleep 0.6; swaymsg '[title="Quick Capture"] floating enable, move position center' >/dev/null 2>&1) &
+exit 0

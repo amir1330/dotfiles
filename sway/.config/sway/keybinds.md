@@ -61,7 +61,7 @@ $mod+r | enter resize mode
 
 Print | fullscreen capture + annotate
 $mod+Shift+s | region capture + annotate (O = OCR)
-$mod+Ctrl+s | active window capture + annotate
+$mod+Ctrl+s | pick a window (slurp boxes) + annotate
 
 ## Screen recording
 

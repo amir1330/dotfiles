@@ -63,7 +63,7 @@ Optimise the images (`oxipng`, `pngquant`, or ImageMagick) before committing.
 | Lock screen | [Swaylock](https://github.com/swaywm/swaylock) | [`swaylock`](swaylock/.config/swaylock) |
 | Shell | Bash + Fish | [`bash`](bash), [`fish`](fish/.config/fish) |
 | Terminal | [Kitty](https://sw.kovidgoyal.net/kitty/) | [`kitty`](kitty/.config/kitty) |
-| Shell (bar, shade, OSD, notifications, clipboard, pickers) | qs-shell (Quickshell/QML) | `~/projects/qs-shell` + `~/.config/quickshell/rh` |
+| Shell (bar, control center, OSD, notifications, launcher, settings) | Dux Modular Shell (dms) | `~/.local/share/dms` + `~/.config/systemd/user/dms.service` |
 | Editor | [Neovim](https://neovim.io/) (LazyVim) | [`nvim`](nvim/.config/nvim) |
 | Prompt | [Starship](https://starship.rs/) | [`starship`](starship) |
 | File manager | [Nautilus](https://apps.gnome.org/Nautilus/) (warmed windowless at login, `$mod+e`) | [`sway`](sway/.config/sway) (`nautilus-preload.sh`) |
@@ -109,13 +109,13 @@ sudo pacman -S tesseract tesseract-data-eng tesseract-data-rus
 |---|---|
 | `$mod+t` | open terminal (Kitty) |
 | `$mod+q` | kill focused window |
-| `$mod+d` | app launcher (qs-shell) |
-| `$mod+Shift+d` | run a command (qs-shell) |
+| `$mod+d` | app launcher (dms) |
+| `$mod+Shift+d` | spotlight bar (dms) |
 | `$mod+b` | Qutebrowser |
 | `$mod+e` | Nautilus file manager |
-| `$mod+z` | control shade (qs-shell) |
-| `$mod+v` | clipboard history (qs-shell) |
-| `$mod+Shift+w` | wallpaper picker (qs-shell) |
+| `$mod+z` | control center (dms) |
+| `$mod+v` | clipboard history (dms) |
+| `$mod+Shift+w` | wallpaper & colors (dms) |
 | `$mod+f` | toggle fullscreen |
 | `$mod+Shift+f` | toggle floating |
 | `$mod+a` | focus parent container |

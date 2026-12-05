@@ -1,8 +1,110 @@
 diff --git a/quickCapture/QuickCaptureModal.qml b/quickCapture/QuickCaptureModal.qml
-index d67b128..64d53dc 100644
+index d67b128..6a75389 100644
 --- a/quickCapture/QuickCaptureModal.qml
 +++ b/quickCapture/QuickCaptureModal.qml
-@@ -3756,7 +3756,7 @@ Item {
+@@ -50,15 +50,48 @@ Item {
+             window.floatingTargetScreen = window.targetScreen;
+         window.shouldBeVisible = true;
+         if (window.floatingMode) {
+-            const wasVisible = floatingSurface.visible;
+-            floatingSurface.visible = true;
+-            if (!wasVisible)
+-                window.opened();
++            if (window.bgImageSource === "" && window.currentCapturePath !== "")
++                window.bgImageSource = "file://" + window.currentCapturePath;
++            if (window._bgSizeKnown) {
++                window.showFloatingSurface();
++            } else {
++                window._awaitingImageSize = true;
++                showSettleTimer.restart();
++            }
+         } else {
+             modalSurface.open();
+         }
+     }
+ 
++    property bool _awaitingImageSize: false
++    property int _showAttempts: 0
++
++    function showFloatingSurface() {
++        window._awaitingImageSize = false;
++        const wasVisible = floatingSurface.visible;
++        floatingSurface.visible = true;
++        if (!wasVisible)
++            window.opened();
++    }
++
++    // Poll until the probe has decoded the screenshot (usually a few frames),
++    // then map the window at its final size. Falls back to showing anyway.
++    Timer {
++        id: showSettleTimer
++        interval: 40
++        repeat: true
++        onTriggered: {
++            if (!window._awaitingImageSize) {
++                stop();
++                return;
++            }
++            if (window._bgSizeKnown || window._showAttempts++ > 30) {
++                stop();
++                window.showFloatingSurface();
++            }
++        }
++    }
++
+     function close() {
+         window.shouldBeVisible = false;
+         if (window.floatingMode) {
+@@ -198,6 +231,17 @@ Item {
+         cache: true
+     }
+ 
++    // Source size of the screenshot currently being annotated. bgImageItem is
++    // only populated by the canvas later, so the size probe is what the modal
++    // can rely on when it opens.
++    Image {
++        id: bgSizeProbe
++        source: window.bgImageSource
++        asynchronous: false
++        cache: false
++        visible: false
++    }
++
+     Image {
+         id: backgroundImageLoader
+         source: window.backgroundMode === "image" ? window.localImageSource(window.effectiveBackgroundImagePath) : ""
+@@ -1856,14 +1900,24 @@ Item {
+     readonly property real _chromeW: Theme.spacingM * 2 + (window.toolbarVisible && !_toolbarHorizontal ? 56 + Theme.spacingM : 0)
+     readonly property real _chromeH: Theme.spacingM * 2 + (window.toolbarVisible && _toolbarHorizontal ? 56 + Theme.spacingM : 0)
+     readonly property real _floatingTooltipPadding: 10
+-    readonly property real _minModalW: _toolbarHorizontal && window.toolbarItem && window.toolbarItem.width ? window.toolbarItem.width + Theme.spacingM * 2 : 400
+-    readonly property real _minModalH: !_toolbarHorizontal && window.toolbarItem && window.toolbarItem.height ? window.toolbarItem.height + Theme.spacingM * 2 : 300
+-    readonly property bool _bgSizeKnown: window.bgImageItem && window.bgImageItem.status === Image.Ready && window.bgImageItem.sourceSize.width > 0 && window.bgImageItem.sourceSize.height > 0
++    readonly property real _minModalW: 360
++    readonly property real _minModalH: 260
++    // bgImageItem is filled by the canvas only after it is created, so on open
++    // the size comes from the probe that mirrors bgImageSource.
++    readonly property real _bgSourceW: (bgSizeProbe.status === Image.Ready && bgSizeProbe.sourceSize.width > 0) ? bgSizeProbe.sourceSize.width : ((window.bgImageItem && window.bgImageItem.status === Image.Ready) ? window.bgImageItem.sourceSize.width : 0)
++    readonly property real _bgSourceH: (bgSizeProbe.status === Image.Ready && bgSizeProbe.sourceSize.height > 0) ? bgSizeProbe.sourceSize.height : ((window.bgImageItem && window.bgImageItem.status === Image.Ready) ? window.bgImageItem.sourceSize.height : 0)
++    readonly property bool _bgSizeKnown: _bgSourceW > 0 && _bgSourceH > 0
+     // Compositor scale (not Screen.devicePixelRatio, which reports the integer buffer scale)
+     readonly property real _outputScale: (window.presentationScreen && CompositorService.getScreenScale(window.presentationScreen)) || 1
+-    readonly property bool _shouldScale: !!(window.parentWidget && window.parentWidget.pluginData && window.parentWidget.pluginData.modalScaleToContent)
+-    modalWidth: _shouldScale && _bgSizeKnown ? Math.round(Helpers.clamp(window.bgImageItem.sourceSize.width / _outputScale + _chromeW, _minModalW, _maxModalW)) : _maxModalW
+-    modalHeight: _shouldScale && _bgSizeKnown ? Math.round(Helpers.clamp(window.bgImageItem.sourceSize.height / _outputScale + _chromeH, _minModalH, _maxModalH)) : _maxModalH
++    // Size to the image unless the setting explicitly says otherwise. IPC opens
++    // (openImage) have no widget context, so undefined means "scale".
++    readonly property bool _shouldScale: {
++        const data = window.parentWidget ? window.parentWidget.pluginData : null
++        const value = data ? data.modalScaleToContent : undefined
++        return value === undefined ? true : !!value
++    }
++    modalWidth: _shouldScale && _bgSizeKnown ? Math.round(Helpers.clamp(_bgSourceW / _outputScale + _chromeW, _minModalW, _maxModalW)) : _maxModalW
++    modalHeight: _shouldScale && _bgSizeKnown ? Math.round(Helpers.clamp(_bgSourceH / _outputScale + _chromeH, _minModalH, _maxModalH)) : _maxModalH
+     readonly property point modalCustomPosition: {
+         const posX = Math.round(_leftChromeInset + (_usableScreenW - modalWidth) / 2);
+         const posY = Math.round(_topChromeInset + (_usableScreenH - modalHeight) / 2);
+@@ -3756,7 +3810,7 @@ Item {
          if (window.handleSelectedStrokeMoveShortcut(event))
              return;
  
@@ -11,7 +113,7 @@ index d67b128..64d53dc 100644
          const hasCtrl = event.modifiers & Qt.ControlModifier;
  
          if (window.handleEscapeShortcut(event))
-@@ -3873,7 +3873,7 @@ Item {
+@@ -3873,7 +3927,7 @@ Item {
                  return true;
              }
              if (event.modifiers & Qt.ControlModifier) {
@@ -20,7 +122,7 @@ index d67b128..64d53dc 100644
                  if (window.handleColorShortcut(event, token))
                      return true;
                  if ((event.modifiers & Qt.ShiftModifier) && token === "S") {
-@@ -3886,7 +3886,7 @@ Item {
+@@ -3886,7 +3940,7 @@ Item {
          }
  
          if (event.modifiers & Qt.ControlModifier) {
@@ -29,6 +131,17 @@ index d67b128..64d53dc 100644
              if (window.handleColorShortcut(event, token))
                  return true;
              if ((event.modifiers & Qt.ShiftModifier) && token === "S") {
+@@ -3934,6 +3988,10 @@ Item {
+         window.handleZoomKeyReleased(event);
+     }
+ 
++    // A Quickshell FloatingWindow keeps the size it was mapped with: width and
++    // implicit size changes after the surface is shown are ignored. So the size
++    // must be resolved from the screenshot before the window becomes visible.
++
+     function resetEditorSessionState() {
+         window.editorSessionGeneration++;
+ 
 diff --git a/quickCapture/components/core/Helpers.js b/quickCapture/components/core/Helpers.js
 index ad99d39..5935a55 100644
 --- a/quickCapture/components/core/Helpers.js

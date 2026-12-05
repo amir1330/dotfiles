@@ -1,6 +1,8 @@
-## 2026-12-06 — скриншоты: Shift+S = регион
+## 2026-12-06 — Quick Capture: окно/регион, центр, RU-раскладка
 
-- `$mod+Shift+s` снова регион (slurp -b 00000066 -d → grim → Quick Capture annotator); `$mod+Ctrl+s` — окно; Print — весь экран.
-- Slurp на тёмном фоне даёт лёгкое затемнение (проверено пикселем).
-- Синтетические клики (`swaymsg cursor press`) slurp не выбирают — проверять только реальной мышью.
+- `$mod+Ctrl+s` теперь выбор окна: `slurp -r` с прямоугольниками всех окон; `$mod+Shift+s` — свободный регион; Print — весь экран.
+- Аннотатор `DFloatingWindow` на sway тайлился и стоял справа: добавлен `for_window [title="Quick Capture"] floating enable, move position center` + fallback в qc-shot.sh. Окно по центру, но крупное (размер из modalWidth).
+- RU-раскладка: в плагине пропатчен `Helpers.shortcutToken` — сначала маппинг по `nativeScanCode` (24..58 → QWERTY), потом старый switch. Проверено: физическая E в RU выбирает Pixelate, Ctrl+S сохраняет.
+- Патч сохранён `~/dotfiles/patches/quickcapture-ru-scan.patch`; `dms plugins update` его перезапишет — переприменять.
+- Грабли: runtime `bindsym` без `--release` не заменяет старый бинд с `--release`; нужен `unbindsym` обоих вариантов.
 

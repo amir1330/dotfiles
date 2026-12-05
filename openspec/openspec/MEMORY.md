@@ -1,8 +1,7 @@
-## 2026-12-06 — виджет намазов в DMS
+## 2026-12-06 — намазы: официальное время КМДБ + Аюб + бар по центру
 
-- Поставил плагин `prayerTimesEnhanced` (Dankbar-виджет + вкладка и карточка в Dashboard). Зависимость: `python3 -m pip install --user --break-system-packages salat` (офлайн-расчёт, Arch PEP 668).
-- Конфиг: `~/.config/dms/plugin_settings.json` → `prayerTimesEnhanced` (Astana 51.133333/71.433333, tz +5, calcMethod mwl, asr standard). Историч. кэши qs-shell/waybar показали, что город — Астана (Asia/Almaty).
-- В `settings.json`: barConfigs[default].rightWidgets += `prayerTimesEnhanced`; добавлены `dashTabs`/`dashCards` (иначе дефолты не включат вкладку) → `plugin_prayerTimesEnhanced`.
-- Баг плагина: первый fetch на старте уходил с дефолтным методом `egypt` (pluginData приходит позже), повторный блокировался `fetching` — кэш на час с неправильной методикой. Патч `dotfiles/patches/prayertimes-enhanced-fetch.patch` ставит refetch в очередь.
-- Проверено: бар «Fajr 01:26», Dash → Prayer Times (Fajr 06:00, Dhuhr 12:05, Maghrib 16:08, Isha 18:02) — совпадает с Aladhan MWL.
+- Времена теперь из официального API: `https://api.muftyat.kz/prayer-times/<год>/<широта>/<долгота>` (расписание ДУМК КЗ, то же, что azan.kz/namaz.muftyat.kz). `get_times.py` сначала дергает его, `salat` остаётся fallback. Для Астаны сегодня: Fajr 06:20, Zuhr 12:10, Asr 14:27, Maghrib 16:13, Isha 17:50.
+- Чтец: в `fetch_reciters.py` Мухаммад Аюб (محمد أيوب, mp3quran id 109) сортируется первым, поэтому он выбран по умолчанию (r2 — «تلاوة مميزة»).
+- Виджет: `showIcon=false` (иконка убрана), в баре только `Fajr 01:34`; перенесён из `rightWidgets` в `centerWidgets` (после часов).
+- Патч: `dotfiles/patches/prayertimes-enhanced.patch` + README (обновил зависимость и порядок применения).
 

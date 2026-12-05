@@ -1,0 +1,214 @@
+diff --git a/PrayerWidget.qml b/PrayerWidget.qml
+index 85ec5de..8f316e2 100644
+--- a/PrayerWidget.qml
++++ b/PrayerWidget.qml
+@@ -41,6 +41,7 @@ PluginComponent {
+ 
+     // Settings
+     property bool iconOnly: pluginData.iconOnly ?? false
++    property bool showIcon: pluginData.showIcon ?? false
+     property bool showSeconds: pluginData.showSeconds ?? false
+     property bool use12H: pluginData.use12H ?? false
+     property bool showImsak: pluginData.showImsak ?? true
+@@ -183,6 +184,10 @@ PluginComponent {
+         onExited: function(code) {
+             if (code === 0) cacheView.reload()
+             root.fetching = false
++            if (root._refetchQueued) {
++                root._refetchQueued = false
++                Qt.callLater(root.fetchPrayerTimes)
++            }
+         }
+     }
+ 
+@@ -308,8 +313,15 @@ PluginComponent {
+     }
+ 
+     // Fetch — runs python script then reads cache
++    property bool _refetchQueued: false
++
+     function fetchPrayerTimes() {
+-        if (root.fetching) return
++        // Settings arrive a tick after the widget is created; a fetch started
++        // with the defaults would win the race and stay cached for an hour.
++        if (root.fetching) {
++            root._refetchQueued = true
++            return
++        }
+ 
+         var args = ["python3", root.pluginDir + "get_times.py", root.cachePath]
+ 
+@@ -654,6 +666,7 @@ PluginComponent {
+ 
+             PrayerBadge {
+                 anchors.verticalCenter: parent.verticalCenter
++                visible: root.showIcon || root.iconOnly
+                 iconName: root.getPrayerIcon(root.currName)
+                 urgent: root.isUrgent
+                 progress: root.hasData ? root.periodProgress : -1
+@@ -686,6 +699,7 @@ PluginComponent {
+ 
+             PrayerBadge {
+                 anchors.horizontalCenter: parent.horizontalCenter
++                visible: root.showIcon
+                 iconName: root.getPrayerIcon(root.currName)
+                 urgent: root.isUrgent
+                 progress: root.hasData ? root.periodProgress : -1
+diff --git a/fetch_reciters.py b/fetch_reciters.py
+index f276772..83bb2a8 100644
+--- a/fetch_reciters.py
++++ b/fetch_reciters.py
+@@ -43,8 +43,10 @@ def fetch(cache_path):
+                 }
+             )
+ 
+-    # Sort alphabetically (Arabic) by reciter name for a predictable browsing order
+-    reciters.sort(key=lambda x: x["name"])
++    # Muhammad Ayyub (former imam of the Prophet's Mosque in Medina) first,
++    # then everything else alphabetically (Arabic).
++    featured = {"محمد أيوب"}
++    reciters.sort(key=lambda x: (0 if x["name"] in featured else 1, x["name"]))
+ 
+     os.makedirs(os.path.dirname(os.path.abspath(cache_path)), exist_ok=True)
+     with open(cache_path, "w", encoding="utf-8") as f:
+diff --git a/get_times.py b/get_times.py
+index 0eadf4c..bd8e68f 100644
+--- a/get_times.py
++++ b/get_times.py
+@@ -24,6 +24,10 @@ from datetime import timezone, timedelta
+ 
+ import salat
+ 
++# Official times of the Spiritual Administration of Muslims of Kazakhstan
++# (DUMK). Same schema the user's old qs-shell/waybar setups consumed.
++MUFTYAT_URL = "https://api.muftyat.kz/prayer-times/{year}/{lat}/{lon}"
++
+ try:
+     from zoneinfo import ZoneInfo
+ except ImportError:
+@@ -161,6 +165,51 @@ HIJRI_MONTHS_AR = [
+ ]
+ 
+ 
++def fetch_muftyat(lat, lon, date):
++    """Row for `date` from the official Kazakhstan muftiyat API, or None."""
++    url = MUFTYAT_URL.format(year=date.year, lat=lat, lon=lon)
++    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
++    with urllib.request.urlopen(req, timeout=15) as resp:
++        data = json.loads(resp.read().decode("utf-8"))
++    wanted = date.isoformat()
++    for row in data.get("result", []):
++        if row.get("Date") == wanted:
++            return row
++    return None
++
++
++def build_cache(times, imsak, method_key, asr_key, date, hijri_offset):
++    hijri_date = date + timedelta(days=hijri_offset)
++    h_year, h_month, h_day = gregorian_to_hijri(
++        hijri_date.year, hijri_date.month, hijri_date.day
++    )
++    hijri_str = f"{h_day} {HIJRI_MONTHS_AR[h_month]} {h_year}"
++    return {
++        "times": [
++            times["fajr"],
++            times["sunrise"],
++            times["dhuhr"],
++            times["asr"],
++            times["maghrib"],
++            times["isha"],
++            imsak,
++        ],
++        "imsak": imsak,
++        "hijri": hijri_str,
++        "date": str(date),
++        "method": method_key,
++        "asr": asr_key,
++        "hijri_offset": hijri_offset,
++    }
++
++
++def write_cache(cache_path, data):
++    os.makedirs(os.path.dirname(os.path.abspath(cache_path)), exist_ok=True)
++    with open(cache_path, "w", encoding="utf-8") as f:
++        json.dump(data, f, ensure_ascii=False)
++    print("done:", data)
++
++
+ def main():
+     try:
+         positional, options = parse_options(sys.argv[1:])
+@@ -199,6 +248,27 @@ def main():
+ 
+     method_key = str(options["method"]).lower()
+     asr_key = str(options["asr"]).lower()
++
++    # Prefer the official Kazakh muftiyat timetable; salat stays as a fallback
++    # for coordinates the API does not cover (or when it is unreachable).
++    today = datetime.date.today()
++    try:
++        row = fetch_muftyat(lat, lon, today)
++    except Exception as e:
++        print(f"warning: muftyat API unavailable ({e}), falling back to salat", file=sys.stderr)
++        row = None
++    if row:
++        times = {
++            "fajr": row["fajr"],
++            "sunrise": row["sunrise"],
++            "dhuhr": row["dhuhr"],
++            "asr": row["asr"],
++            "maghrib": row["maghrib"],
++            "isha": row["isha"],
++        }
++        write_cache(cache_path, build_cache(times, row["imsak"], "muftyat", asr_key, today, options["hijri_offset"]))
++        return
++
+     calc_method = CALCULATION_METHODS.get(method_key, salat.CalculationMethod.EGYPT)
+     asr_method = ASR_METHODS.get(asr_key, salat.AsrMethod.STANDARD)
+ 
+@@ -233,29 +303,22 @@ def main():
+ 
+     imsak = (times["fajr"] - timedelta(minutes=10)).strftime("%H:%M")
+ 
+-    data = {
+-        "times": [
+-            times["fajr"].strftime("%H:%M"),
+-            times["sunrise"].strftime("%H:%M"),
+-            times["dhuhr"].strftime("%H:%M"),
+-            times["asr"].strftime("%H:%M"),
+-            times["maghrib"].strftime("%H:%M"),
+-            times["isha"].strftime("%H:%M"),
+-            imsak,
+-        ],
+-        "imsak": imsak,
+-        "hijri": hijri_str,
+-        "date": str(date),
+-        "method": method_key,
+-        "asr": asr_key,
+-        "hijri_offset": options["hijri_offset"],
+-    }
+-
+-    os.makedirs(os.path.dirname(os.path.abspath(cache_path)), exist_ok=True)
+-    with open(cache_path, "w", encoding="utf-8") as f:
+-        json.dump(data, f, ensure_ascii=False)
+-
+-    print("done:", data)
++    data = build_cache(
++        {
++            "fajr": times["fajr"].strftime("%H:%M"),
++            "sunrise": times["sunrise"].strftime("%H:%M"),
++            "dhuhr": times["dhuhr"].strftime("%H:%M"),
++            "asr": times["asr"].strftime("%H:%M"),
++            "maghrib": times["maghrib"].strftime("%H:%M"),
++            "isha": times["isha"].strftime("%H:%M"),
++        },
++        imsak,
++        method_key,
++        asr_key,
++        date,
++        options["hijri_offset"],
++    )
++    write_cache(cache_path, data)
+ 
+ 
+ if __name__ == "__main__":

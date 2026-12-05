@@ -1,8 +1,7 @@
-## 2026-12-06 — починил DMS на Sway (window capture + снап окон в HUD)
+## 2026-12-06 — аннотатор Quick Capture: размер окна
 
-- Причина: `GetActiveWindow` в DMS знал только Hyprland/Mango/niri; HUD умел снапить только поповеры DMS.
-- Патч исходников 2.1.2: новый `core/internal/screenshot/sway.go` (swaymsg get_tree → focused window + snap targets),case CompositorSway, `fetchShellSnapTargets` добавляет окна Sway.
-- Собрал `make -C core build`, заменил `~/.local/share/dms/bin/dms` (бэкап `dms.bak`), сервис перезапущен.
-- Теперь: `dms screenshot window` работает (1908x1146), в HUD наведение/клик по окну выбирает окно, drag — регион. Бинды: Print full, `$mod+Shift+s` region, `$mod+Ctrl+s` window — все через `dms ipc call quickCapture ... edit`.
-- Патч и инструкция: `dotfiles/patches/dms-sway-2.1.2/`; GTK-пикер `qc-pick.py` больше не используется (можно удалить).
+- Причина «сломанного» вида: Quickshell `FloatingWindow` фиксирует размер при мапе и игнорирует `width`/`implicitWidth` после показа. Окно открывалось в 95% экрана (картинка ещё не загружена), ресайз снаружи/из QML не применялся.
+- Фикс в `QuickCaptureModal.qml`: `bgSizeProbe` (Image, asynchronous:false) + окно показывается только когда известен размер картинки (`showSettleTimer`, типа 40 мс, фолбэк 1.2 с); `modalWidth/Height` считаются от `_bgSourceW/H`, минимум 360x260 (был floor по ширине тулбара 1490 — из-за него окно было огромным и картинка мыльная).
+- Проверено: 200x150 → окно 360x260 по центру, 1908x1146 → 1824x1100; Ctrl+S сохраняет; повторное открытие пересчитывает размер.
+- Патч плагина (RU scan-code + размер) обновлён: `dotfiles/patches/quickcapture-ru-scan.patch`; README рядом.
 

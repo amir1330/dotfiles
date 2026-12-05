@@ -1,3 +1,159 @@
+## 2026-12-05 — qs-shell: свой шелл на Quickshell вместо rh-shell
+
+- Написан заново на QML/Quickshell: `~/projects/qs-shell`, конфиг `~/.config/quickshell/rh` (symlink), юнит `qs-shell.service` (`qs -c rh`, Restart=always). `rh-shell-*` юниты выключены; откат — `systemctl --user enable --now rh-shell-bar rh-shell-osd`.
+- Внутри: бар (воркспейсы I3, часы, намаз, трей, wifi/bt, звук, микрофон, батарея, питание), шторка (быстрые тумблеры, 3 слайдера, списки сетей/устройств через nmcli/bluetoothctl только при открытии, уведомления, питание), OSD, лаунчер (DesktopEntries + `> команда`), клипборд (wl-paste watcher + файл), обои (~/Wallpapers, sourceSize), меню питания.
+- Панели не unmapping'аются: поверхность постоянно смонтирована, закрытие = пустой input-region (`mask: Region {}`) + `contentItem.visible`. Работает и даёт открытие в тот же кадр.
+- Замер: один процесс **RSS ~190 МБ, idle CPU ~0.3%** (было ~220 МБ и ~3% на трёх rh-shell). Уведомления — свой сервер на шине.
+- Стиль: Linear playbook → `docs/design-rules.md` (сетка 4px, радиусы 6/8, тултипы 1000/0/350 мс, иерархия яркостью, без фоновых анимаций).
+- Ключи: `$mod+z` шторка, `$mod+d` лаунчер, `$mod+v` клипборд, `$mod+Shift+w` обои, яркость через `qs ipc -c rh call brightness`.
+- Грабли: у `ydotool click` левая кнопка = `0xC0`, а не `1`; у QtObject нет default property (дочерние объекты только через `property X x: X {}`); icon path — `Quickshell.iconPath(name, fallback)`.
+- Не сделано: правый клик трея (DBusMenu), профили питания (нет powerprofilesctl), погода.
+
+## 2026-12-05 — desktop shell: уходим с iced на Quickshell
+
+- Решение: `rh-shell` (iced + iced_layershell) признан неотзывчивым. Waybar на той же машине летал при том же давлении на память → дело не в RAM (220 МБ на 3 процесса rh-shell при 11 ГБ занятых и 9.8 ГБ swap), а в архитектуре: полная перерисовка layer-surface, 3 процесса, опрос вместо событий.
+- Эталон — Omarchy 4.0 (`omacom/omarchy`, ветка `quattro`): один долгоживущий Quickshell-процесс, всё плагины. Бар = `PanelWindow` на экран; виджеты ленивые (`WidgetPool` + `Loader active: host.placed`); скрытие = сдвиг `margins` за край (их замер: unmap 150 мс vs margin 20 мс); тултипы — `PopupWindow`; под fullscreen — `mask`.
+- Sway: нативный `Quickshell.I3` (I3.workspaces / focusedWorkspace / monitorFor(screen) / dispatch) — i3-IPC, без форков. Трей/звук/нотификации/UPower — сервисы Quickshell.
+- Разбор кода: `~/projects/qs-shell/docs/omarchy-notes.md`. Новый шелл: `~/projects/qs-shell` → `~/.config/quickshell/rh`.
+
+## 2026-12-05 — rh-shell notify "not running": root cause
+
+- The bar still called `swaync-client -D` every tick. That D-Bus-activates the disabled swaync unit, which races for `org.freedesktop.Notifications` and leaves a stuck client in the bar cgroup. Bar now reads `~/.cache/rh-shell/dnd`; no swaync references remain in the shell.
+- `rh-shell-notify` was active and owned the bus all along; verified with `busctl --user list` and a real `notify-send` card. `doctor` now prints the bus owner (`notify-bus`).
+- Killed 10 orphaned `pactl subscribe` listeners left by headless tests; OSD is back to ~1% CPU. Shade open/close and the notification card were re-tested on the live session.
+
+## 2026-12-05 — rh-shell polish + old-shell cleanup
+
+- Shade is a resident daemon now: first click starts it, later clicks write `/tmp/rh-shell-panel-<display>.toggle`; hidden loop = 60 ms stat, window destroyed on close. Measured hidden CPU 0%, open ~1%, RSS ~80 MB (before: ~6% and a fresh process per click).
+- All backend I/O left the UI thread: sysfs 400 ms, audio 1.2 s + `pactl subscribe`, nmcli/bluetoothctl ~5 s, lists on wake/12 s; optimistic toggles with a 3 s hold.
+- New: `rh-shell notify` (own org.freedesktop.Notifications, bottom-right stack, DND in `~/.cache/rh-shell/dnd`), `rh-shell clip` + `clip-store` (replaces cliphist/rofi), `rh-shell prayer` city picker, `check-config` and `doctor`.
+- Design tokens applied: bar 36, shade 480/pad 15, tiles 144/220 gap 8, profiles 144 gap 8, power 80 gap 12, radii 6/8, light secondary text #665c54; HTML mockup + previews updated.
+- Cleanup: removed waybar/rofi/swaync/wlogout stow packages and configs, old waybar scripts, cliphist cache; needed scripts moved to `~/.config/rh-shell/scripts`; `theme-apply` no longer restarts swaync; sway `$mod+z` = shade, `$mod+v` = clipboard.
+- Switch was NOT applied to the live session. When ready: `systemctl --user disable --now swaync; killall swaync; systemctl --user enable --now rh-shell-notify; systemctl --user restart rh-shell-bar rh-shell-osd; swaymsg reload`.
+
+## 2026-12-05 — scale: VPS deploy (browser BLE) + history removed
+
+- Deployed to `scale.abuyunus.cc` (Cloudflare proxied): `/opt/scale` holds the binary + `web/build`, system user `scale`, `scale.service` on 127.0.0.1:8787, Caddy block `/etc/caddy/sites/scale.caddy`; LE cert obtained via HTTP-01 through Cloudflare on the first try.
+- Hosted mode = the VPS serves the page only; the scale is reached by Web Bluetooth from the phone/laptop. `ble.rs` probes for an adapter at startup (3 × 5 s) and, when absent, `/api/scale` returns **503** so the page falls back to browser BLE (verified 200 page / 503 api from the VPS).
+- Brew history removed per request: no save button, `/api/brews` gone (404), `data/` deleted; the summary stays on screen only.
+- `./deploy.sh` = build web+server, stop the unit, rsync build, scp binary, start.
+- Laptop DNS (router 192.168.10.1) does not resolve `abuyunus.cc` at all (even `meet.`); `curl --resolve scale.abuyunus.cc:443:<CF IP>` returns 200, so it is local DNS, not the site.
+- Android Chrome works; iOS Safari has no Web Bluetooth; only one device can hold the scale at a time.
+
+## 2026-12-05 — jira-ish TMS: reuse-first, no invent-then-slim
+
+- User rule (repeated): before new entity/UI, search existing (Document, Issue/deal, AspNetUser, activity). DRY/KISS. No band-aids; finish deletions.
+- Project rule: `.cursor/rules/reuse-before-build.mdc` (alwaysApply) + AGENTS.md index.
+- TMS now: Vehicle + Trip + TripDeal only; CargoOrder removed. Transport UX = Success deals → assign trip.
+
+## 2026-12-05 — quran-reader: финальная полировка Freya-клиента
+
+- Палитра: единый `PHit` (АЯТ/СТР/СУРА), разбор `2:255`, числа как страницы, суры по имени, FTS; строка-тег + заголовок + сниппет, ↑↓/Enter, подсветка выбранной строки.
+- Drawer: 4-я вкладка «Метки», подсветка текущей суры по диапазону страниц, колонка страниц выровнена вправо.
+- Тосты-подтверждения (копирование/закладка) с автоскрытием 1.6 с; клик по пустому месту страницы закрывает панель.
+- Окно: иконка приложения (Skia → winit Icon) + `with_maximized(true)`.
+- Layout-фиксы: при открытом drawer страница центруется в оставшейся области (раньше страница заезжала под список); в развороте при открытой панели автоматически одна страница.
+- Итог: 0 warnings в бинаре, AppImage 211 МБ, релиз 30 МБ, RSS 54 МБ.
+
+## 2026-12-04 — quran-reader: «поставил и работает» + мгновенные страницы
+
+- AppImage: `scripts/package-appimage.sh` → `dist/QuranReader-x86_64.AppImage` (~210 МБ: бинарь + 604 страницы + БД + шрифты). Никакого setup.sh/Python при установке.
+- `quran_server::root()` теперь ищет data в рантайме: QURAN_ROOT → рядом с exe → `<exe>/../share/quran-reader` (AppImage) → `~/.local/share/quran-reader` → дерево репо.
+- Декод страницы 1391×2166 ≈ 22 мс (release, libwebp), 12.1 МБ RGBA. Поэтому: синхронный декод текущей страницы до первого кадра + фоновый поток + LRU 16 страниц + префетч +1..+3/-1; при промахе показывается предыдущая страница, не пустая.
+- Добавлено: закладки (панель + вкладка «Метки» в drawer), копирование аята в буфер (freya-clipboard), разворот двух страниц (Ctrl+D), навигация ↑↓/Enter в палитре, hover-состояния, fade топбара/панели/модалок, автоскрытие топбара через 3 с.
+- Грабли Freya 0.5 (продолжение): (1) `expanded()` = 100% и переполняет ряд; (2) абсолютные элементы рисуются ПОД потоковым содержимым — нужен `.layer(Layer::Relative(n))`/`Overlay`, из-за этого подсветка аята не была видна; (3) drawer/модалки только `Layer::Overlay`; (4) `use_animation_with_dependencies` без `conf.on_creation(OnCreation::Run)` не запускает анимацию → панель с opacity 0; (5) состояние из `use_side_effect` в первом кадре не применяется — дебаг-хуки делать через инициализаторы `use_state`.
+- Тесты интерактива: `freya-testing` (`examples/seetest.rs`, `seetest2.rs`) — `set_fonts`, `move_cursor`, `click_cursor`, `press_key`, `render_to_file`. В headless sway ввод не доставляется (seat caps 0), поэтому только так.
+- Проверено на 1920×1200 в изолированной сессии: раскладка страницы 733×1143, разворот 2×~700, панель 440.
+
+## 2026-12-04 — quran-reader: клиент на Freya (Skia) вместо iced
+
+- Причина: iced не даёт CSS-уровня (тени, absolute, letter-spacing, transitions), а Freya даёт Skia + CSS-подобные стили. Шейпинг текста у обоих один (cosmic-text), но Skia SkParagraph = стек Chromium: bidi/шифейп/выделение.
+- `crates/app-freya` (freya 0.5.4): страница-картинка, панель аята 440, drawer 400, палитра 720 (top 16%), настройки 470, топбар 52, edge-tab 22×72, прогресс 2px, пейджер со скрытием через 2 с.
+- Подсветка аята — `RenderCallback` (Skia): точные пути по `segments`, радиус 4 по внешним углам, hover-кольцо. Hit-test по `PointerEventData::element_location()` — проверено `freya-testing` (клик в (800,300) → 2:253).
+- Иконки рисуются Skia-путями (16-пространство, stroke 1.5, `PathBuilder`), а не юникод-глифами.
+- Грабли Freya 0.5: `expanded()` = `width/height:100%` → переполняет ряд, использовать `main_align(SpaceBetween)`; модалки требуют `.layer(Layer::Overlay)`, иначе страница рисуется поверх; абсолютный элемент без размера схлопывается.
+- Клиент собирается ~43 с с нуля (prebuilt skia), бинарь debug 268 МБ.
+- Headless-сессия для тестов: `/tmp/qsway/start.sh`, `/tmp/qsway/run.sh out.png [ENV=..]`, `/tmp/qsway/shot.sh` (HEADLESS-1, 1920×1200). Ввод в headless sway не доставляется (seat без caps) → интерактив проверять через `freya-testing` или в сессии пользователя.
+
+## 2026-12-04 — Windows PC: диагностика фризов + чистка фона
+
+- Доступ восстановлен по LAN (`ssh iskak@192.168.10.13`), ключ ноута вернули в `administrators_authorized_keys`.
+- За 90 дней чисто: 0 Kernel-Power 41, BSOD/WHEA/TDR/disk errors нет; idle CPU 2–3%, GPU 11%/0.9 из 12 ГБ, 60 °C; RAM 2×8 3200; SSD 477 ГБ (C: 252 free) + HDD 1 ТБ (16.9k ч, игры на F:).
+- Падения: `vpn-tray.exe` 0xC0000409 при каждом логоне (задача `VPNTray`; VPN после краша off), `Harry1.exe` (F:\SteamLibrary\LHPCR), Sunshine 2× 18.11.
+- Defender вырезан с июля 2026 (`DisableAntiVirus/Spyware=1`, нет `WinDefend`, фейковый AV `dnot.sh`, DCOM SmartScreen 0x80070002) — по решению пользователя оставлен выключенным.
+- Удалено: Sunshine + Moonlight (MSI), Ollama (task+app; модели 4.87 ГБ оставлены), задачи Adobe/Edge/Google/Vivaldi/Ubisoft, службы edgeupdate/GoogleUpdater → Disabled, `SunJavaUpdateSched`; ранее — хвосты remote-hub (`AgentRestart`/`AgentUpdate2`, `agent-*.ps1`, `agent-new.exe`) и мёртвые Run-ключи `tvncontrol`/`RustDesk`.
+- Ноут: удалены `~/.config/sunshine` и Moonlight config; пакеты `sunshine-bin`/`moonlight-qt` ещё стоят — нужен `sudo pacman -Rns`.
+- Фризы: системных сбоев нет; главные подозреваемые — игры на HDD `F:`, свежий NVIDIA 621.47 (28.11), VBS/Hyper-V.
+- Аудит 05.12: железо/драйверы/диски/память — OK; `sfc /verifyonly` нашёл нарушения, `DISM /ScanHealth` — «component store is repairable»; Windows Firewall выключен на всех профилях (решено оставить); RDP 3389 выключен 05.12 (`TermService` disabled), время синхронизировано (`w32tm /resync`); Secure Boot off, BitLocker off; DCOM SmartScreen и MDCoreSvc падают из-за вырезанного Defender.
+
+## 2026-12-04 — remote-hub decommissioned (laptop + PC + VPS)
+
+- Ноут: удалены user-юнит `remote-hub-agent` (disable + файл), `~/.local/bin/remote-hub-agent`, `~/.config/remote-hub`, `~/.config/wayvnc`, ключ `~/.ssh/pc_tunnel_ed25519*`, блок `Host pc-anywhere` из ssh config, known_hosts для 2222; `wayvnc` убран из sway config (пакет wayvnc ещё установлен, нужен `sudo pacman -Rns wayvnc`).
+- ПК (Windows): удалены задачи `PCTunnel`/`RemoteHubAgent`, `C:\Users\iskak\remote-hub`, TightVNC 2.8.84 (msiexec /x), ключ ноута из `administrators_authorized_keys`; sshd оставлен. Верификацию вывода не получил — SSH-сессия шла через тот же туннель и оборвалась на его остановке; скрипт дошёл до конца (вход по ключу теперь `Permission denied`). Остался `C:\Users\iskak\cleanup.ps1`.
+- VPS 89.167.79.221: снесены `remote-hub.service`, `/opt|/etc|/var/lib/remote-hub`, Caddy `sites/remote.caddy` + LE-сертификат, юзер `pc-tunnel`, RustDesk (`rustdesk-hbbs/hbbr`, пакеты + ufw 21115–21117). Порт 8088/2222/2111x пусты.
+- Не тронуто: VPN (hysteria2 8443, amneziawg 51831, WireGuard), docker queue-bot; по решению пользователя оставлены код `~/projects/remote-hub` и pass-записи.
+- Cloudflare A-запись `remote.abuyunus.cc` осталась (токена нет) — теперь отдаёт 404.
+
+## 2026-12-04 — rh-shell: click responsiveness
+
+- Shade did ~6 blocking spawns (bluetoothctl show, nmcli radio/wifi list, wired, signal, swaync) every 400ms in the UI thread; heavy block moved to every 2s and a 3s `hold` stops stale backend values from overwriting a just-toggled state.
+- Optimistic updates: VPN now flips immediately; theme switches the shade palette instantly and writes /tmp/rh-shell-theme-hint so the bar recolors immediately (theme-apply catches up later).
+- Bar reads panel_open every 250ms (was 1s) for the shade-open highlight.
+- Deployment note: running services keep the old binary until `systemctl --user restart rh-shell-bar rh-shell-osd`.
+
+## 2026-12-04 — rh-shell: OSD, layout, volume %, picker toggle
+
+- OSD (`rh-shell osd`, systemd user unit): 340x76 bottom-centre overlay, 1.3s, volume 0-200 (yellow <=100, orange above), mic (red/gray when muted), brightness; triggered by `pactl subscribe` + sysfs brightness poll; input-transparent and invisible when idle.
+- Bar: layout indicator (aqua, click = `swaymsg input type:keyboard xkb_switch_layout next`) and volume percentage next to the speaker.
+- Picker: single-instance toggle via per-display pidfile — pressing $mod+d twice now closes instead of stacking (verified 1 -> 0).
+- Both bar and OSD restart on resume via swayidle `after-resume`; services enabled.
+- Next for the "full shell": own notification daemon (replace swaync) and clipboard panel (replace rofi+cliphist).
+
+## 2026-12-04 — TMS-lite local (no commit)
+- Backend Fleet/Order/Trip + migration AddTransportFleetTms; local oz_jira_db drop+update.
+- Angular CRM tabs Orders/Trips/Fleet; create order from Done deal.
+- API :5076; empty DB after rebuild (re-login/recreate org).
+
+## 2026-12-03 — lag root cause: TLP stuck in powersave
+
+- "Everything lags" was not the shell: on AC, CPU was `powersave`/EPP `power` (TLP profile balanced) despite platform_profile=performance. kitty cold start 340-420 ms; after `sudo tlp start` -> performance, 110-121 ms.
+- Fixed the shade's profile action: /usr/local/bin/platform-profile-set now also writes scaling_governor + energy_performance_preference (performance / powersave+balance_performance / powersave+power), so eco/balanced/performance actually change the CPU state.
+- Killed an 8-hour orphan `sway -c /tmp/qsway/config -d` + its swaybg (0% CPU but a second compositor on the GPU).
+- rh-shell bar polling trimmed: fast loop 1s (was 500ms), dnd and default-route lookups moved to the 5s block; bar CPU ~1.7%.
+
+## 2026-12-03 — rh-shell: alignment/waybar/binds fixes
+
+- Bar right group was not flush right: the right row defaulted to Fill width inside its Fill container, so it sat at the start of its share. Fixed with `row(right).width(Length::Shrink)` (cluster now ends at 1901, clock centre at 959.5).
+- Workspace numbers were pinned to the top of the cell; centred again via Space-fill rows.
+- Duplicate bar surfaces (stray `rh-shell` with no args, waybar from theme-apply) made the bar look misaligned; added a single-instance guard (`/tmp/rh-shell-bar.pid`, alive check + kill) in bar::run.
+- theme-apply was killing and restarting waybar on every theme change; now it only starts `rh-shell bar` when the bar is not running. Commit also in dotfiles (`scripts/.scripts/theme-apply`).
+- $mod+d/$mod+Shift+d/$mod+Shift+w were running "unknown command": the apps/run/wall arms were lost in the main.rs rewrite. Restored; verified Super+2 and $mod+d.
+- Shade section headers got the same 14px inset as list rows; slider values end at the same right edge.
+
+## 2026-12-03 — quran-reader: макет docs/quran-ui.html перенесён в iced
+
+- Токены/размеры взяты из макета: dark/light палитры, Inter (Regular/Medium/SemiBold TTF в data/fonts), страница H-56 с тенью, топбар 52, панель 440, drawer 400, палитра 720 (top 16%), настройки 470, edge-вкладка 24×72 слева по центру, прогресс 2px, подсветка acc-a с радиусом 4 и hover-кольцом.
+- Арабский в панели 33/2.25 (Amiri); перевод 18, тафсир 16; заголовки 18/600, подписи 12 uppercase; иконки canvas 20px (eye/list/…).
+- Убраны скроллбары у панели/списка (прозрачный rail), палитра без скролла (clip).
+- Проверено в изолированной headless sway (1600×1000): чтение, панель 2:255, drawer, палитра, настройки, светлая тема.
+- Окно просит maximized; в sway — workspace 4/fullscreen на время проверки.
+
+## 2026-12-03 — rh-shell: spec overhaul (A/B/C/D)
+
+- Glyphs are fixed boxes with em-sized line boxes (`ui::icon`), labels share a left edge; nf-md-* only, codepoints dumped from the TTF with fontTools; runtime cmap check logs missing glyphs.
+- Sizes per spec: bar 16px text / 20px glyphs / 20px tray; entry padding 10, gap 14; shade 480 (content 448), tiles 146x60 (3) and 222/221 (2), sliders 44 with 32px mute and custom canvas track (6px, 8x20 handle, 100% tick), battery bar 8, profile 148x36, lists 32, power 84x52.
+- Shade is a full-screen overlay with a transparent backdrop (click-away), keyboard Exclusive; Esc/status-cluster close. Verified clicks and Esc on the real session.
+- State: wired/wifi/offline, bt devices with connecting/battery, volume/mic 0-200, dnd via swaync, profile via platform-profile-set, power arming with 3s timeout.
+- `RHS_DEMO=wifi|wired` fakes states for docs/shots/*.png.
+- Still missing: Tab focus, wheel on sliders, inline Wi-Fi password, tray DBusMenu, dashed connecting underline.
+
+## 2026-12-03 — rh-shell: scale + wired network
+
+- Scale up: bar font 16, tiles 62 high (icon 19, title 15), list rows 32, sliders 46 with 36px icon buttons, power 52.
+- Shade height is computed at launch from the row count (`588 + 32*(net+bt)`), so no dead space when few devices; power row sits at the bottom.
+- Network section adapts: wired -> "NETWORK / Wired connection 1 / IP", wifi -> "WI-FI" list; bar entry icon switches to ethernet (F0E8) when the physical uplink is wired, wifi glyph only on wifi; primary_iface ignores tun/wg.
+- Battery shows "Full" at 100%.
+
 ## 2026-12-01 — IA: одна навигация, Linear-shell
 
 - Сайдбар/шторка — единственная навигация: поиск, «Сегодня», граф, дерево, «Настройки»; создание `+` в шапке сайдбара/шторки.
@@ -95,259 +251,3 @@
 - Коммит `a30776b`.
 - Телефон отвалился от adb перед финальной проверкой toolbar/таблиц; APK собран. При подключении: `adb install -r composeApp/build/outputs/apk/debug/composeApp-debug.apk`.
 - Окна на ноуте после указания не открывать не запускались; проверка только сборкой и unit-тестами.
-
-## 2026-11-29 — разворот к Obsidian Live Preview
-
-- Пользователь отверг v4: правка была textarea + превью, «выглядит как блок». Новое направление: сначала нормальный редактор-клон Obsidian, чат/задачи — потом плагинами.
-- UI вычищен до Files + Editor + Settings; нижняя навигация Файлы/Настройки.
-- Live Preview по умолчанию: заголовки, bold, italic, code, ссылки, теги, чекбоксы и цитаты рендерятся на лету; сырой markdown виден только на строке под курсором (как в Obsidian).
-- Отдельный режим «Код»; Ctrl+E — чтение/правка, Ctrl+Shift+E — исходник. Автосейв 650 мс и при выходе из правки.
-- Документ — sans (настоящий bold/italic), код — mono; UI остаётся mono. Рамка/фон textarea убраны.
-- Проверено на телефоне: live, raw-строка, «Код», чекбоксы, выделение/зачёркивание.
-- Скилл `reverse-engineer-anything` установлен в `~/.agents/skills/` (для будущего разбора Obsidian).
-- Коммит `768f1f8`. Дальше: табы, граф, вложения, plugin API.
-
-## 2026-11-29 — blacknot UI v4 (Void + задачи)
-
-- Реализован макет `docs/blacknot-ui.html`: gruvbox, radius 0, spacing 4, Canvas-иконки без ассетов.
-- Void-чат: пузыри, чипы «→ tasks/…», ответ на сообщение правит срок («позже», «раньше на час», «завтра», «не в 5, а в 7»); журнал `.void.json`, заметки по-прежнему `.md`.
-- Core: `void.rs` (журнал, cap 500), `tasks.rs` (группы overdue/today/tomorrow/later/backlog/done + неделя), `clean_text`, `adjust_due`, `due_from_reply`, snooze.
-- FFI: `void_send/void_messages/void_clear/task_board/snooze_task`; `update_body` обновляет title.
-- Тема мигрирует со старого `blacknot` на `gruvbox` при загрузке.
-- Экраны: Files (рендер/правка, чекбоксы, ссылки), Tasks (статы, полоса недели, quick add), Settings (две панели, токены маскируются), drawer с safe-area, системный back.
-- Коммиты: `14691ac` core, `372c40b` ui.
-- На телефоне проверено: захват «print treaty by 6» → tasks, reply «later» → 19:00, чекбокс, split-редактор с live-превью, настройки списком, маскированный токен, sync push в GitHub (4 файла). Тестовую задачу и `.void.json` удалил.
-- Дальше: QS tile/widget/share-target, напоминания внутри приложения.
-
-## 2026-11-26 — Cursor artifacts shared with opencode
-
-- Cursor-only skills symlinked into `~/.agents/skills/`: `gitlab-dev`, `systematic-debugging`, `taste-skill`, `vps-ssh-deploy` (source `~/.cursor/skills/`).
-- jira-ish `.cursor/rules/*.mdc` treated as canonical (core, errors, token-budget always; aspnet/angular/flutter by glob; no-seed; git-worktrees).
-- Cursor plans in `~/.cursor/plans/` are inputs for CRM/backlog work, not just chat history.
-
-## 2026-11-25 — SSH к PC из любой сети
-
-- PC поднимает обратный туннель до VPS: пользователь `pc-tunnel` (nologin, `restrict,port-forwarding,permitlisten="127.0.0.1:2222"`), ключ `~/.ssh/pc_tunnel_ed25519` (на PC: `C:\Users\iskak\remote-hub\pc_tunnel_ed25519`, ACL только SYSTEM+Administrators).
-- Задача `PCTunnel` (onstart, SYSTEM) крутит `tunnel.cmd`: `ssh -N -R 127.0.0.1:2222:localhost:22 pc-tunnel@89.167.79.221`, лог `tunnel.log`.
-- Ноут: `Host pc-anywhere` в `~/.ssh/config` (`ProxyJump root@VPS`, порт 2222, user iskak). Проверено: `whoami` → `pc\iskak`, `scp` вверх/вниз работает.
-- `ssh pc` (LAN) остаётся; хаб — резервный путь (терминал/файлы), если SSH лёг. PC должен быть включён.
-
-# MEMORY (recent only)
-
-Load at most the newest 2–3 entries (first ~40 lines) unless the user asks for older context.
-Full history: ~/openspec/MEMORY-ARCHIVE.md — do not read unless needed.
-
-## 2026-11-24 — Cursor token-budget fixes
-
-- Trimmed always-on context: home `AGENTS.md` no longer requires full MEMORY read
-  (newest 2–3 entries / ~40 lines only).
-- Archived 129 older MEMORY entries → `MEMORY-ARCHIVE.md` (stowed); MEMORY ~14KB.
-- jira-ish: replaced 415-line always-on `AGENTS.md` with short index + scoped
-  `.cursor/rules/*.mdc` (token-budget, core, errors always; aspnet/angular/flutter by glob).
-- Installed `token-frugal` skill under `~/.cursor/skills/` and `~/.agents/skills/`.
-
-## 2026-11-24 — PMT-328 XSS sanitize shipped
-
-- Web !187 / API !362 on branch `PMT-328`: DOMPurify in `descriptionToHtml`, drop
-  `bypassSecurityTrustHtml`; API `HtmlContentSanitizer` (HtmlSanitizer 11.0.26) on
-  issue/wiki save (+ AI). No migration.
-- Local serve verified on :4200 / :5076 before push.
-
-## 2026-11-24 — CRM stack merged to main
-
-- Web: !182/!183/!184 + hotfix !186 on main; local `qadam-web` on `main` @ 1e9ff0ec.
-- API: !358/!359/!360 on main; local `ozimiz-project-management` on `main` @ d023eed.
-- Worktrees 345/346/hotfix removed; only two repo roots left.
-
-## 2026-11-24 — CRM currencies global Dictionary (TL)
-
-- TL: currencies are global Dictionary rows (`OrganizationId = null`), not per-org.
-  Seed via Fluent `HasData` in `OnModelCreating` (fixed GUIDs), not a Seeder class and
-  not org-create / SeedOrganizationCurrencies migration.
-- EDMS dictionaries stay org-scoped; `GET /api/Dictionaries/currencies` has no orgId.
-- CrmDealService validates currency with `OrganizationId == null` + parent NameEn Currencies.
-- Restacked/pushed API+web 345→346→347 (!358–360, !182–184). Dropped org currency seed
-  commits from 347. Board `getCurrencies()` no longer passes organizationId.
-
-## 2026-11-24 — Never create seed classes (TL)
-
-- TL: for seeds never make a separate class; use model builder carefully (HasData) or migration SQL + private create-path method for org-scoped data.
-- Fixed CRM currencies: removed currency logic from DictionarySeeder; seed via migration SeedOrganizationCurrencies + private SeedOrganizationCurrenciesAsync on org create; GET stays query-only.
-- Rule: jira-ish/.cursor/rules/no-seed-classes.mdc (alwaysApply).
-
-## 2026-11-24 — alien-translater MVP
-
-- New project `~/projects/alien-translater` (not a git repo yet): `index.html` + `engine.js` + `test.js` + `README.md`.
-- Engine: digraph-aware sound units, weighted consonant/vowel tables, **budget 1–2 edits per word** (per-letter mutation was unreadable), curated LEX (`photos→bogos`, `friend→zeeb`), per-word seeded PRNG so seed = stable accent.
-- Protects URLs/@/#/`code`/digits/ALLCAPS; cyrillic passthrough. `node test.js` green (24 checks).
-- UI: two panes, Convert, intensity 10–100, seed + reroll, live, copy. Played with, then closed.
-- Open loops: no chat integration (sway hotkey / userscript), no git init, other tone packs (uwu/pirate) not started.
-
-## 2026-11-23 — TL comments audit CRM MRs
-
-- Verified API !358–360 + web !182–184 discussions vs code on PMT-347.
-- Human TL on !358 all fixed in code: Phone/Email, Dictionary currencies, GetIssue Include, no CurrenciesController.
-- !360 stuck-days thread obsolete (stuck feature removed); bot «no tests» nits unaddressed.
-- GitLab resolvable threads still marked OPEN (not resolved in UI).
-
-## 2026-11-23 — pacman: libjxl 0.13 vs python-dlib
-
-- `yay -Syu` падал: AUR `python-dlib` собран под `libjxl.so=0.12`, репа тянет 0.13; yay собирает AUR до апгрейда репы, поэтому билд оставался на 0.12.
-- Решение: `pacman -Rdd python-dlib` → `pacman -Syu` (libjxl 0.13, 58 пакетов) → ручная сборка `python-dlib` 20.1 из yay-кэша с `_build_cuda=0` (CPU-only, howdy не нужен CUDA) → `pacman -U`. Плюс `cursor-bin` 3.31.15 вручную.
-- Итог: `dlib 20.1.0` линкуется с libjxl 0.13, howdy/PAM не тронуты, pending repo upgrades нет. В кэше yay PKGBUILD помечен `_build_cuda=0`; при следующем апдейте AUR может снова захотеть cuda/cudnn.
-- `yay` в неинтерактивной сессии не может ввести sudo-пароль — собирать через `makepkg --nodeps` и `sudo -S pacman -U`.
-
-## 2026-11-23 — keyboard lockout guard
-
-- `keyboard-guard.service` (user, WantedBy=default.target) каждые 2 с: крышка закрыта → внутренняя клавиатура принудительно off (сумка, случайные нажатия); крышка открыта и внешних клавиатур нет, а внутренняя off → включает и шлёт notify (защита от локаута).
-- `lid.sh close` ждёт запуск swaylock и выключает внутреннюю клавиатуру; `lid.sh open` включает её (иначе не разблокировать).
-- `lock.sh` включает клавиатуру перед блокировкой только при открытой крышке; после разблокировки возвращает off, если внешняя клавиатура подключена.
-- Проверено: fake lid closed → off; реальная открытая крышка → guard вернул enabled.
-- Wake от клавиатуры сделан lid-aware: `/usr/local/bin/kbd-wake.sh on|off` (i8042 serio0), sudoers NOPASSWD, `kbd-wake.service` включает при boot; lid.sh/guard включают при открытой крышке и выключают при закрытой. Проверено fake closed/open.
-- Батарея: i8042/serio0 wakeup был `disabled` (клавиатура не будит ядро), включён XHCI (USB) и PWRB. Добавлен `/etc/systemd/system/systemd-suspend.service.d/resume-check.conf`: после resume при закрытой крышке через 20 с снова suspend (`lid-resume-check.sh`), открытие крышки отменяет по состоянию на момент срабатывания.
-- Абсолютной гарантии нет; disable не персистентен — после перезагрузки клавиатура работает.
-
-## 2026-11-23 — TL review fixes: Phone/Email + Dictionary currencies
-
-- CounterpartyPhone/Email → Phone/Email (API+web).
-- Removed Currency entity/CurrenciesController; Issue.CurrencyId → Dictionaries.
-- GET api/Dictionaries/currencies?organizationId=; CrmCurrencySeeder seeds KZT/USD/EUR/CNY/RUB.
-- GetIssue uses Include Currency/Counterparty.
-- Restacked/pushed 345→346→347 API+web (!358/359/360, !182/183/184).
-
-## 2026-11-23 — CRM layers/mapper fix on 347
-
-- Currency: CurrencyService + CurrencyDto + CurrencyProfile; CurrenciesController no DbContext.
-- CRM helpers moved to CrmDealService (IsCrmProject, ValidateDealRefs, ApplyDealFilters,
-  IsClosedStatus, GetDealDisplayLookups); IssuesController only fills CurrencyCode/ShortName.
-- Paged list deal fields kept in uncommitted IssueListResponses + GetPagedIssues Select.
-- Local on PMT-347-crm-close-reports; build OK; not committed/pushed.
-
-## 2026-11-23 — CRM 6 MR convention audit
-
-- Reviewed full diffs of API+web PMT-345/346/347 vs stacked bases (all 6 MRs).
-- No new try/catch; no DB queries inside loops; no new sealed/comments.
-- One migration only (AddCrmDealFields on API 345). SetDealFieldsAsync batch-loads.
-- Soft nits: CrmReportDto in Application/Dto; CurrenciesController anonymous type;
-  counterparties/project-form valueChanges without untilDestroyed (matches local style);
-  board `updatedIssue: any` pre-existed.
-- Uncommitted local UI/list fixes still not in remote MR tips.
-
-## 2026-11-23 — CRM demo data + deals list columns
-
-- Deals list: columns Контрагент + Сумма for CRM; API PagedIssueListItemResponse now returns dealAmount/currencyCode/counterpartyShortName.
-- Seeded on amir@amir.amir / CRM Funnel: Контрагент 1–3; deals CRM-3/4/5 with clear titles, amounts, assignees.
-- Junk deals deleted; API restarted via subagent after sandbox kill.
-
-## 2026-11-23 — CRM Funnel demo seed (amir)
-
-- Project `6eb5a934…` CRM Funnel lived under CRM E2E Org with owner crm-e2e@test.local and zero members → amir got 403.
-- Granted amir ProjectMember + OrganizationMember so API works for screenshots.
-- Deleted junk deals: erty, 345, 23, ам, empty CRM-7; kept Deal Alpha / Deal USD Bravo.
-- Created CRM-3/4/5: Контрагент 1 100k KZT (amir, New), Контрагент 2 5k USD (amir, Proposal), Контрагент 3 250k KZT (unassigned, New).
-- Paged `/api/Issues/paged` returns dealAmount, currencyCode, counterpartyShortName.
-
-## 2026-11-22 — CRM browser E2E pass
-
-- Walked in browser on localhost:4200 + API 5076 (fresh DB).
-- OK: CRM project create, seed New/Proposal/Payment/Success, board sums,
-  Lost status create, deal→Lost sets ResolvedDate, reopen clears it,
-  report stages/conversion (no stuck), date filter works, CRM filters
-  Status/Client/Amount/Date only.
-- Client create dialog flaky under automation fill (validators); CP created.
-
-## 2026-11-22 — CRM flow review fixes
-
-- Bug: CRM report from/to UI params ignored → applied on CreatedDate in CrmReportService.
-- Bug: PostIssue treated Epic as deal → exclude Epic from isCrmDeal.
-- Bug: create in Success skipped ResolvedDate → set for Done|Fail.
-- Cleanup: empty isCrmDeal if in PatchStatus leftover removed.
-- Stuck still out; leftovers clean.
-
-## 2026-11-22 — Drop stuck deals from CRM 347
-
-- Removed IsStuck, stuckDays filter, StuckDeals report section, board UI/i18n.
-- 347 keeps Fail + ResolvedDate + stages/conversion reports; no stuck, no migration.
-- API !360 / web !184 retitled; force-with-lease pushed.
-
-## 2026-11-22 — Drop 347 cleanup migration
-
-- Prod never had DealRejection/PreviousDeal → no cleanup migration needed.
-- Removed AddCrmCloseAndReports from API 347; Fail is TypeId-only (no schema).
-- Local oz_jira_db dropped+recreated; history ends at AddCrmDealFields (345).
-- API !360 tip 1d86114, 10 files, 0 migrations. Web 347 unchanged.
-
-## 2026-11-22 — CRM Fail-only (option B)
-
-- Dropped PreviousDealId, reopen link, CrmIssueStatusRules, last-Lost seed/lock.
-- Fail remains creatable IssueStatusType; ResolvedDate on Fail; stuck + reports kept.
-- Migration AddCrmCloseAndReports: DROP-only cleanup (rejection leftovers + PreviousDealId).
-- API !360 tip 696b100 (12 files); web !184 tip 251da78b (22 files); force-with-lease pushed.
-
-## 2026-11-22 — CRM MR cleanup restack (local)
-
-- Backup: ~/backups/PMT-crm-clean-20261122-045307
-- Dropped rejection entirely from API+web 347.
-- API 347 squashed onto 346: 18 files, 1 migration AddCrmCloseAndReports
-  (PreviousDealId + Lost seed; idempotent drop of leftover rejection).
-- API layers: 345 deal-fields mig, 346 no mig, 347 close mig.
-- Web 346: +profile summary-cards-side stretch fix.
-- Web 347 rebuilt on new 346 tip: 22 files, no rejection routes/UI.
-- Local commits only; not pushed (branches ahead/behind origin).
-
-## 2026-11-22 — Drop CRM rejection reasons entirely
-
-- Removed DealRejectionReason entity/CRUD/UI/dialog/report section.
-- Migration AddCrmCloseAndReports now only PreviousDealId + Lost status seed;
-  drops leftover reasons table/columns if present.
-- Reports keep stages, conversion, stuck.
-- Uncommitted on API+web PMT-347; no push yet.
-
-## 2026-11-22 — CRM rejection reason optional (no seed)
-
-- Bitrix-like: loss reason optional; no auto-seed on CRM create/GET.
-- Removed `EnsureDefaults`/`DefaultNames`; dropped migration INSERT defaults.
-- API Create/Update/Patch: validate reason Id only if provided.
-- Web: dialog/create select only when reasons exist; confirm without selection.
-- Local DB: soft-deleted 25 seeded defaults; cleared Issue FKs to them.
-- API rebuilt+restarted locally; no commit/push yet.
-
-## 2026-11-21 — CRM configurable rejection reasons
-
-- PMT-347 API+web: replaced DealRejectionReason enum with entity
-  (`Id`, `Name`, `Order`, `ProjectId`), Issue FK `DealRejectionReasonId`.
-- Defaults seeded for all CRM projects (Too expensive / Competitor / No need /
-  No contact / Other) on create, GET list, and migration.
-- CRUD: `GET/POST api/projects/{id}/deal-rejection-reasons`,
-  `PUT/DELETE api/deal-rejection-reasons/{id}`.
-- Web: board/report use reason Id+Name; project profile card + settings page
-  `/project/:id/profile/rejection-reasons`.
-- Migration `AddCrmCloseAndReports` rewritten idempotent (one MR / one migration).
-- Pushed: API !360 tip `157496c`, web !184 tip `05bee5e4`.
-
-## 2026-11-21 — CRM hide Timeline tab
-
-- Web !183 (346): hide Timeline for CRM (same filter as Backlog/Sprints).
-- Rebased !184 (347) onto new 346 tip `0c297814` → tip `04c05939`.
-- Browser smoke OK: tabs without Timeline; create→Lost+reason; reports Lost=5.
-
-## 2026-11-21 — CRM restack: polish into owning MR
-
-- Review rule: if polish touches a file already owned by an earlier unmerged MR,
-  put the change on that earlier MR — tip must not rewrite the same file again
-  for the same concern.
-- Web restack: create-client, stacked quick-create, FIO (manager only), project-list
-  icons → `PMT-346` (!183). Close/reopen/reject, reports, Lost-on-create/card-save →
-  `PMT-347` (!184) rebased on new 346 tip. Pushed FF 346, force-with-lease 347
-  (`c60667de`). Worktrees: qadam-web-346-restack, qadam-web-347-restack.
-- API unchanged layering: Lost-update + funnel Fail exclusion stay on !360 tip;
-  IssuesController/ProjectController overlap with 346 is intentional Task3 layering.
-- Backup: ~/backups/PMT-crm-restack-{api,web}-20261121-195347.
-
-## 2026-11-21 — CRM polish on PMT-347 after new-user E2E
-
-- Browser new-user flow found: Lost via deal-card Save skipped rejection reason;
-  funnel conversion counted Fail as a linear stage; closed card still showed Delete;
-  manager field fell back to company shortName.
-- Initially landed on tip; later restacked per review-layering rule (see entry above).
-- Pushed: API !360, web !184. Retest OK before restack.

@@ -1,0 +1,531 @@
+diff --git a/quickCapture/CaptureConfig.qml b/quickCapture/CaptureConfig.qml
+index 5d001f0..8564ee6 100644
+--- a/quickCapture/CaptureConfig.qml
++++ b/quickCapture/CaptureConfig.qml
+@@ -20,7 +20,8 @@ QtObject {
+             id: "line",
+             icon: "horizontal_rule",
+             shortcut: "2",
+-            label: I18n.trFor("quickCapture", "Line")
++            label: I18n.trFor("quickCapture", "Line"),
++            toolbar: false
+         },
+         {
+             id: "arrow",
+@@ -38,7 +39,8 @@ QtObject {
+             id: "ellipse",
+             icon: "radio_button_unchecked",
+             shortcut: "Q",
+-            label: I18n.trFor("quickCapture", "Ellipse")
++            label: I18n.trFor("quickCapture", "Ellipse"),
++            toolbar: false
+         },
+         {
+             id: "text",
+@@ -62,7 +64,8 @@ QtObject {
+             id: "stamp",
+             icon: "looks_one",
+             shortcut: "A",
+-            label: I18n.trFor("quickCapture", "Stamp")
++            label: I18n.trFor("quickCapture", "Stamp"),
++            toolbar: false
+         },
+         {
+             id: "highlighter",
+@@ -74,20 +77,23 @@ QtObject {
+             id: "spotlight",
+             icon: "highlight",
+             shortcut: "D",
+-            label: I18n.trFor("quickCapture", "Spotlight")
++            label: I18n.trFor("quickCapture", "Spotlight"),
++            toolbar: false
+         },
+         {
+             id: "callout",
+             icon: "zoom_in",
+             shortcut: "Z",
+             label: I18n.trFor("quickCapture", "Callout"),
+-            hint: I18n.trFor("quickCapture", "Hold %1 for Loupe").arg("G")
++            hint: I18n.trFor("quickCapture", "Hold %1 for Loupe").arg("G"),
++            toolbar: false
+         },
+         {
+             id: "background",
+             icon: "wallpaper",
+             shortcut: "B",
+-            label: I18n.trFor("quickCapture", "Background")
++            label: I18n.trFor("quickCapture", "Background"),
++            toolbar: false
+         },
+         {
+             id: "colorpicker",
+diff --git a/quickCapture/QuickCaptureModal.qml b/quickCapture/QuickCaptureModal.qml
+index d67b128..eddf6f8 100644
+--- a/quickCapture/QuickCaptureModal.qml
++++ b/quickCapture/QuickCaptureModal.qml
+@@ -50,15 +50,48 @@ Item {
+             window.floatingTargetScreen = window.targetScreen;
+         window.shouldBeVisible = true;
+         if (window.floatingMode) {
+-            const wasVisible = floatingSurface.visible;
+-            floatingSurface.visible = true;
+-            if (!wasVisible)
+-                window.opened();
++            if (window.bgImageSource === "" && window.currentCapturePath !== "")
++                window.bgImageSource = "file://" + window.currentCapturePath;
++            if (window._bgSizeKnown) {
++                window.showFloatingSurface();
++            } else {
++                window._awaitingImageSize = true;
++                showSettleTimer.restart();
++            }
+         } else {
+             modalSurface.open();
+         }
+     }
+ 
++    property bool _awaitingImageSize: false
++    property int _showAttempts: 0
++
++    function showFloatingSurface() {
++        window._awaitingImageSize = false;
++        const wasVisible = floatingSurface.visible;
++        floatingSurface.visible = true;
++        if (!wasVisible)
++            window.opened();
++    }
++
++    // Poll until the probe has decoded the screenshot (usually a few frames),
++    // then map the window at its final size. Falls back to showing anyway.
++    Timer {
++        id: showSettleTimer
++        interval: 40
++        repeat: true
++        onTriggered: {
++            if (!window._awaitingImageSize) {
++                stop();
++                return;
++            }
++            if (window._bgSizeKnown || window._showAttempts++ > 30) {
++                stop();
++                window.showFloatingSurface();
++            }
++        }
++    }
++
+     function close() {
+         window.shouldBeVisible = false;
+         if (window.floatingMode) {
+@@ -198,6 +231,17 @@ Item {
+         cache: true
+     }
+ 
++    // Source size of the screenshot currently being annotated. bgImageItem is
++    // only populated by the canvas later, so the size probe is what the modal
++    // can rely on when it opens.
++    Image {
++        id: bgSizeProbe
++        source: window.bgImageSource
++        asynchronous: false
++        cache: false
++        visible: false
++    }
++
+     Image {
+         id: backgroundImageLoader
+         source: window.backgroundMode === "image" ? window.localImageSource(window.effectiveBackgroundImagePath) : ""
+@@ -1856,14 +1900,28 @@ Item {
+     readonly property real _chromeW: Theme.spacingM * 2 + (window.toolbarVisible && !_toolbarHorizontal ? 56 + Theme.spacingM : 0)
+     readonly property real _chromeH: Theme.spacingM * 2 + (window.toolbarVisible && _toolbarHorizontal ? 56 + Theme.spacingM : 0)
+     readonly property real _floatingTooltipPadding: 10
+-    readonly property real _minModalW: _toolbarHorizontal && window.toolbarItem && window.toolbarItem.width ? window.toolbarItem.width + Theme.spacingM * 2 : 400
+-    readonly property real _minModalH: !_toolbarHorizontal && window.toolbarItem && window.toolbarItem.height ? window.toolbarItem.height + Theme.spacingM * 2 : 300
+-    readonly property bool _bgSizeKnown: window.bgImageItem && window.bgImageItem.status === Image.Ready && window.bgImageItem.sourceSize.width > 0 && window.bgImageItem.sourceSize.height > 0
++    // Floating annotator uses the compact toolbar, so the window only needs the
++    // image width. The overlay (non-floating) mode still needs room for the full
++    // horizontal toolbar.
++    readonly property bool _compactToolbar: window.floatingMode
++    readonly property real _minModalW: window._compactToolbar ? 360 : ((_toolbarHorizontal && window.toolbarItem && window.toolbarItem.width > 0) ? Math.round(window.toolbarItem.width + Theme.spacingM * 2) : 400)
++    readonly property real _minModalH: 260
++    // bgImageItem is filled by the canvas only after it is created, so on open
++    // the size comes from the probe that mirrors bgImageSource.
++    readonly property real _bgSourceW: (bgSizeProbe.status === Image.Ready && bgSizeProbe.sourceSize.width > 0) ? bgSizeProbe.sourceSize.width : ((window.bgImageItem && window.bgImageItem.status === Image.Ready) ? window.bgImageItem.sourceSize.width : 0)
++    readonly property real _bgSourceH: (bgSizeProbe.status === Image.Ready && bgSizeProbe.sourceSize.height > 0) ? bgSizeProbe.sourceSize.height : ((window.bgImageItem && window.bgImageItem.status === Image.Ready) ? window.bgImageItem.sourceSize.height : 0)
++    readonly property bool _bgSizeKnown: _bgSourceW > 0 && _bgSourceH > 0
+     // Compositor scale (not Screen.devicePixelRatio, which reports the integer buffer scale)
+     readonly property real _outputScale: (window.presentationScreen && CompositorService.getScreenScale(window.presentationScreen)) || 1
+-    readonly property bool _shouldScale: !!(window.parentWidget && window.parentWidget.pluginData && window.parentWidget.pluginData.modalScaleToContent)
+-    modalWidth: _shouldScale && _bgSizeKnown ? Math.round(Helpers.clamp(window.bgImageItem.sourceSize.width / _outputScale + _chromeW, _minModalW, _maxModalW)) : _maxModalW
+-    modalHeight: _shouldScale && _bgSizeKnown ? Math.round(Helpers.clamp(window.bgImageItem.sourceSize.height / _outputScale + _chromeH, _minModalH, _maxModalH)) : _maxModalH
++    // Size to the image unless the setting explicitly says otherwise. IPC opens
++    // (openImage) have no widget context, so undefined means "scale".
++    readonly property bool _shouldScale: {
++        const data = window.parentWidget ? window.parentWidget.pluginData : null
++        const value = data ? data.modalScaleToContent : undefined
++        return value === undefined ? true : !!value
++    }
++    modalWidth: _shouldScale && _bgSizeKnown ? Math.round(Helpers.clamp(_bgSourceW / _outputScale + _chromeW, _minModalW, _maxModalW)) : _maxModalW
++    modalHeight: _shouldScale && _bgSizeKnown ? Math.round(Helpers.clamp(_bgSourceH / _outputScale + _chromeH, _minModalH, _maxModalH)) : _maxModalH
+     readonly property point modalCustomPosition: {
+         const posX = Math.round(_leftChromeInset + (_usableScreenW - modalWidth) / 2);
+         const posY = Math.round(_topChromeInset + (_usableScreenH - modalHeight) / 2);
+@@ -3756,7 +3814,7 @@ Item {
+         if (window.handleSelectedStrokeMoveShortcut(event))
+             return;
+ 
+-        const token = Helpers.shortcutToken(event.key, Qt);
++        const token = Helpers.shortcutToken(event.key, Qt, event.nativeScanCode);
+         const hasCtrl = event.modifiers & Qt.ControlModifier;
+ 
+         if (window.handleEscapeShortcut(event))
+@@ -3873,7 +3931,7 @@ Item {
+                 return true;
+             }
+             if (event.modifiers & Qt.ControlModifier) {
+-                const token = Helpers.shortcutToken(event.key, Qt);
++                const token = Helpers.shortcutToken(event.key, Qt, event.nativeScanCode);
+                 if (window.handleColorShortcut(event, token))
+                     return true;
+                 if ((event.modifiers & Qt.ShiftModifier) && token === "S") {
+@@ -3886,7 +3944,7 @@ Item {
+         }
+ 
+         if (event.modifiers & Qt.ControlModifier) {
+-            const token = Helpers.shortcutToken(event.key, Qt);
++            const token = Helpers.shortcutToken(event.key, Qt, event.nativeScanCode);
+             if (window.handleColorShortcut(event, token))
+                 return true;
+             if ((event.modifiers & Qt.ShiftModifier) && token === "S") {
+@@ -3934,6 +3992,10 @@ Item {
+         window.handleZoomKeyReleased(event);
+     }
+ 
++    // A Quickshell FloatingWindow keeps the size it was mapped with: width and
++    // implicit size changes after the surface is shown are ignored. So the size
++    // must be resolved from the screenshot before the window becomes visible.
++
+     function resetEditorSessionState() {
+         window.editorSessionGeneration++;
+ 
+@@ -4689,6 +4751,7 @@ Item {
+                     anchors.leftMargin: Theme.spacingM + (window.floatingMode && window.toolbarPosition === "left" ? window._floatingTooltipPadding : 0)
+                     anchors.rightMargin: Theme.spacingM + (window.floatingMode && window.toolbarPosition === "right" ? window._floatingTooltipPadding : 0)
+                     isVertical: (window.toolbarPosition === "left" || window.toolbarPosition === "right")
++                    compactMode: window._compactToolbar
+ 
+                     showAnnotations: window.showAnnotations
+ 
+diff --git a/quickCapture/components/core/Helpers.js b/quickCapture/components/core/Helpers.js
+index ad99d39..5935a55 100644
+--- a/quickCapture/components/core/Helpers.js
++++ b/quickCapture/components/core/Helpers.js
+@@ -185,7 +185,17 @@ function formatCounter(n, format) {
+  * @param {object} Qt - The Qt object.
+  * @returns {string} The token string.
+  */
+-function shortcutToken(key, Qt) {
++function shortcutToken(key, Qt, scanCode) {
++    // Physical-key map: layout independent (RU/EN both work).
++    const byScan = {
++        24: "Q", 25: "W", 26: "E", 27: "R", 28: "T", 29: "Y", 30: "U",
++        31: "I", 32: "O", 33: "P", 38: "A", 39: "S", 40: "D", 41: "F",
++        42: "G", 43: "H", 44: "J", 45: "K", 46: "L", 52: "Z", 53: "X",
++        54: "C", 55: "V", 56: "B", 57: "N", 58: "M",
++        20: "T", 21: "Y", 22: "U", 23: "I", 19: "R"
++    };
++    if (scanCode && byScan[scanCode]) return byScan[scanCode];
++
+     switch (key) {
+     case Qt.Key_QuoteLeft:
+         return "`";
+@@ -259,6 +269,38 @@ function shortcutToken(key, Qt) {
+         return "X";
+     case Qt.Key_Y:
+         return "Y";
++    // Russian layout: map by physical key position so tool shortcuts keep
++    // working while RU is active. Typing is handled before this function.
++    case Qt.Key_Cyrillic_shorti: return "Q";
++    case Qt.Key_Cyrillic_tse: return "W";
++    case Qt.Key_Cyrillic_u: return "E";
++    case Qt.Key_Cyrillic_ka: return "R";
++    case Qt.Key_Cyrillic_ie: return "T";
++    case Qt.Key_Cyrillic_en: return "Y";
++    case Qt.Key_Cyrillic_ghe: return "U";
++    case Qt.Key_Cyrillic_sha: return "I";
++    case Qt.Key_Cyrillic_shcha: return "O";
++    case Qt.Key_Cyrillic_ze: return "P";
++    case Qt.Key_Cyrillic_ef: return "A";
++    case Qt.Key_Cyrillic_yeru: return "S";
++    case Qt.Key_Cyrillic_ve: return "D";
++    case Qt.Key_Cyrillic_a: return "F";
++    case Qt.Key_Cyrillic_pe: return "G";
++    case Qt.Key_Cyrillic_er: return "H";
++    case Qt.Key_Cyrillic_o: return "J";
++    case Qt.Key_Cyrillic_el: return "K";
++    case Qt.Key_Cyrillic_de: return "L";
++    case Qt.Key_Cyrillic_zhe: return ";";
++    case Qt.Key_Cyrillic_e: return "'";
++    case Qt.Key_Cyrillic_ya: return "Z";
++    case Qt.Key_Cyrillic_che: return "X";
++    case Qt.Key_Cyrillic_es: return "C";
++    case Qt.Key_Cyrillic_em: return "V";
++    case Qt.Key_Cyrillic_i: return "B";
++    case Qt.Key_Cyrillic_te: return "N";
++    case Qt.Key_Cyrillic_softsign: return "M";
++    case Qt.Key_Cyrillic_be: return ",";
++    case Qt.Key_Cyrillic_yu: return ".";
+     case Qt.Key_Z:
+         return "Z";
+     default:
+diff --git a/quickCapture/components/toolbar/QuickCaptureToolbar.qml b/quickCapture/components/toolbar/QuickCaptureToolbar.qml
+index 6b4ae85..0155261 100644
+--- a/quickCapture/components/toolbar/QuickCaptureToolbar.qml
++++ b/quickCapture/components/toolbar/QuickCaptureToolbar.qml
+@@ -1,4 +1,5 @@
+ import QtQuick
++import QtQuick.Controls
+ import qs.Common
+ import qs.DCommon.Widgets
+ import "../.."
+@@ -99,10 +100,20 @@ Rectangle {
+     signal changeBackgroundImageBlur(bool enabled)
+     signal changeBackgroundImageDim(bool enabled)
+ 
++    readonly property var currentToolButton: {
++        for (let i = 0; i < config.toolButtons.length; i++) {
++            if (config.toolButtons[i].id === root.activeToolType)
++                return config.toolButtons[i];
++        }
++        return config.toolButtons.length > 0 ? config.toolButtons[0] : null;
++    }
++
+     readonly property color activeBackgroundColor: root.backgroundMode === "solid" ? root.backgroundSolidColor : (root.gradientActiveSlot === "start" ? root.backgroundGradientStart : root.backgroundGradientEnd)
+ 
+-    width: isVertical ? 56 : (contentLayout.width + Theme.spacingM * 2)
+-    height: isVertical ? (contentLayout.height + Theme.spacingM * 2) : 56
++    property bool compactMode: false
++
++    width: isVertical ? 56 : ((compactMode ? compactLayout.width : contentLayout.width) + Theme.spacingM * 2)
++    height: isVertical ? (contentLayout.height + Theme.spacingM * 2) : ((compactMode ? compactLayout.height : 56) + Theme.spacingM)
+     radius: Theme.cornerRadius
+ 
+     readonly property bool showBorder: root.pluginData["showToolbarBorder"] ?? false
+@@ -146,6 +157,7 @@ Rectangle {
+ 
+     Item {
+         id: contentLayout
++        visible: !root.compactMode
+         width: toolbarLoader.item ? toolbarLoader.item.width : 0
+         height: toolbarLoader.item ? toolbarLoader.item.height : 0
+         anchors.centerIn: parent
+@@ -161,6 +173,210 @@ Rectangle {
+         }
+     }
+ 
++
++    // Narrow (floating) annotator: one compact row, the rest behind popups.
++    Item {
++        id: compactLayout
++        visible: root.compactMode
++        anchors.centerIn: parent
++        width: compactRow.implicitWidth
++        height: compactRow.implicitHeight
++
++        Row {
++            id: compactRow
++            spacing: Theme.spacingXS
++
++            DankShortcutActionButton {
++                iconName: root.currentToolButton ? root.currentToolButton.icon : "edit"
++                buttonSize: Constants.btnSizeCompact
++                iconSize: Constants.iconSizeCompact
++                iconColor: Theme.primary
++                tooltipText: I18n.trFor("quickCapture", "Tools")
++                onClicked: toolPicker.opened ? toolPicker.close() : toolPicker.open()
++            }
++
++            DActionButton {
++                iconName: "more_horiz"
++                buttonSize: Constants.btnSizeCompact
++                iconSize: Constants.iconSizeCompact
++                tooltipText: I18n.trFor("quickCapture", "More Tools")
++                onClicked: root.moreToolsClicked(this)
++            }
++
++            Rectangle {
++                width: Constants.btnSizeCompact
++                height: Constants.btnSizeCompact
++                radius: Theme.cornerRadius
++                color: "transparent"
++                border.width: 1
++                border.color: Theme.withAlpha(Theme.outline, 0.3)
++
++                Rectangle {
++                    anchors.centerIn: parent
++                    width: 16
++                    height: 16
++                    radius: 8
++                    color: root.currentColor
++                }
++
++                MouseArea {
++                    anchors.fill: parent
++                    cursorShape: Qt.PointingHandCursor
++                    onClicked: colorPopup.opened ? colorPopup.close() : colorPopup.open()
++                }
++            }
++
++            Rectangle {
++                width: 42
++                height: Constants.btnSizeCompact
++                radius: Theme.cornerRadius
++                color: "transparent"
++
++                StyledText {
++                    anchors.centerIn: parent
++                    text: root.strokeWidth + Constants.getToolMeta(root.activeToolType).unit
++                    color: Theme.surfaceText
++                    font.pixelSize: Theme.fontSizeSmall
++                    font.weight: Font.Bold
++                }
++
++                MouseArea {
++                    anchors.fill: parent
++                    cursorShape: Qt.PointingHandCursor
++                    onClicked: strokePopup.opened ? strokePopup.close() : strokePopup.open()
++                }
++            }
++
++            DActionButton {
++                iconName: "undo"
++                buttonSize: Constants.btnSizeCompact
++                iconSize: Constants.iconSizeCompact
++                enabled: root.canUndo
++                opacity: enabled ? 1.0 : 0.4
++                tooltipText: I18n.trFor("quickCapture", "Undo") + " (Ctrl+Z)"
++                onClicked: root.undoRequested()
++            }
++
++            DActionButton {
++                iconName: "save"
++                buttonSize: Constants.btnSizeCompact
++                iconSize: Constants.iconSizeCompact
++                tooltipText: I18n.trFor("quickCapture", "Save") + " (Ctrl+S)"
++                onClicked: root.saveRequested()
++            }
++
++            DActionButton {
++                iconName: "close"
++                buttonSize: Constants.btnSizeCompact
++                iconSize: Constants.iconSizeCompact
++                iconColor: Theme.error
++                tooltipText: I18n.trFor("quickCapture", "Discard & Close") + " (Esc)"
++                onClicked: root.closeRequested()
++            }
++        }
++
++        Popup {
++            id: toolPicker
++            padding: Theme.spacingS
++            x: Math.round((compactLayout.width - width) / 2)
++            y: -height - Theme.spacingXS
++
++            background: Rectangle {
++                color: Theme.surfaceContainer
++                radius: Theme.cornerRadius
++                border.width: 1
++                border.color: Theme.withAlpha(Theme.outline, 0.2)
++            }
++
++            contentItem: Grid {
++                columns: 4
++                spacing: Theme.spacingXS
++
++                Repeater {
++                    model: config.toolButtons
++
++                    delegate: Item {
++                        width: Constants.btnSize
++                        height: Constants.btnSize
++
++                        DankShortcutActionButton {
++                            anchors.fill: parent
++                            iconName: modelData.icon
++                            buttonSize: Constants.btnSize
++                            iconSize: Constants.iconSize
++                            tooltipText: modelData.tooltip
++                            backgroundColor: root.currentTool === modelData.id ? Theme.withAlpha(Theme.primary, 0.15) : "transparent"
++                            iconColor: root.currentTool === modelData.id ? Theme.primary : Theme.surfaceText
++                            onClicked: {
++                                root.toolSelected(modelData.id);
++                                toolPicker.close();
++                            }
++                        }
++                    }
++                }
++            }
++        }
++
++        Popup {
++            id: colorPopup
++            padding: Theme.spacingS
++            x: Math.round((compactLayout.width - width) / 2)
++            y: -height - Theme.spacingXS
++
++            background: Rectangle {
++                color: Theme.surfaceContainer
++                radius: Theme.cornerRadius
++                border.width: 1
++                border.color: Theme.withAlpha(Theme.outline, 0.2)
++            }
++
++            contentItem: ColorPaletteGrid {
++                activeColor: root.currentColor
++                activeSlotIndex: root.activeColorSlotIndex
++                swatchSize: root.isVertical ? Constants.swatchSizeVert : Constants.swatchSize
++                onColorSelected: (col, idx) => {
++                    root.colorSelected(col, idx);
++                    colorPopup.close();
++                }
++            }
++        }
++
++        Popup {
++            id: strokePopup
++            padding: Theme.spacingS
++            x: Math.round((compactLayout.width - width) / 2)
++            y: -height - Theme.spacingXS
++
++            background: Rectangle {
++                color: Theme.surfaceContainer
++                radius: Theme.cornerRadius
++                border.width: 1
++                border.color: Theme.withAlpha(Theme.outline, 0.2)
++            }
++
++            contentItem: Item {
++                implicitWidth: 170
++                implicitHeight: 36
++
++                DSlider {
++                    id: compactSlider
++                    anchors.fill: parent
++                    minimum: Constants.getToolMeta(root.activeToolType).min
++                    maximum: Constants.getToolMeta(root.activeToolType).max
++                    step: Constants.getToolMeta(root.activeToolType).step
++                    showValue: true
++                    onSliderValueChanged: newValue => root.strokeWidthSelected(newValue)
++
++                    Binding {
++                        target: compactSlider
++                        property: "value"
++                        value: root.strokeWidth
++                    }
++                }
++            }
++        }
++    }
++
+     component ToolbarGrid: Grid {
+         property int gap: Theme.spacingL
+         columns: root.isVertical ? 1 : 100

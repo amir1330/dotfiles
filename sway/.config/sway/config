@@ -12,7 +12,7 @@ exec --no-startup-id ~/.config/sway/scripts/nautilus-preload.sh
 # Idle policy: no time-based autolock (removed per user). Lock happens on
 # lid close and always before any sleep. Lid-close suspend (180s) is
 # scheduled by lid.sh, cancelled on lid open.
-exec swayidle -w before-sleep '~/.config/sway/scripts/lock.sh' after-resume 'systemctl --user restart qs-shell.service'
+exec swayidle -w before-sleep '~/.config/sway/scripts/lock.sh' after-resume 'systemctl --user restart dms.service'
 # Lid: lock + panel off on close, panel back on open.
 bindswitch --reload --locked lid:on exec ~/.config/sway/scripts/lid.sh close
 bindswitch --reload --locked lid:off exec ~/.config/sway/scripts/lid.sh open
@@ -30,8 +30,8 @@ set $right l
 set $term kitty
 
 # Your preferred application launcher
-set $menu qs ipc -c rh call launcher toggle
-set $run qs ipc -c rh call launcher run
+set $menu dms ipc call launcher toggle
+set $run dms ipc call spotlight-bar toggle
 set $browser qutebrowser
 set $fileexp /usr/bin/nautilus --new-window
 
@@ -93,13 +93,13 @@ input type:pointer {
     # Start fileexplorer
     bindsym --to-code $mod+e exec $fileexp
     # Power / session menu (the control shade has the power row)
-    bindsym --to-code $mod+z exec qs ipc -c rh call shade toggle
+    bindsym --to-code $mod+z exec dms ipc call control-center toggle
 
     # Clipboard history
-    bindsym --to-code $mod+v exec qs ipc -c rh call clipboard toggle
+    bindsym --to-code $mod+v exec dms ipc call clipboard toggle
 
     # Wallpaper picker
-    bindsym --to-code $mod+Shift+w exec qs ipc -c rh call wallpaper toggle
+    bindsym --to-code $mod+Shift+w exec dms ipc call dash toggle wallpaper
     # night mode
     bindsym --to-code $mod+Ctrl+Shift+n exec wlsunset -T 5000
     # disable nightmode
@@ -121,8 +121,8 @@ input type:pointer {
     bindsym --to-code $mod+Shift+q exec swaynag -t warning -m 'You pressed the exit shortcut. Do you really want to exit sway? This will end your Wayland session.' -B 'Yes, exit sway' 'swaymsg exit'
 
     # Show keybind cheatsheet
-    bindsym --to-code $mod+slash exec ~/.config/sway/scripts/keybinds.sh
-    bindsym --to-code $mod+comma exec kitty --class tuictl -e tuictl
+    bindsym --to-code $mod+slash exec dms ipc call keybinds toggle sway
+    bindsym --to-code $mod+comma exec dms ipc call settings toggle
 #
 # Moving around:
 #
@@ -236,18 +236,18 @@ bindsym --to-code $mod+r mode "resize"
 # Utilities:
 #
     # Special keys to adjust volume via PulseAudio
-    bindsym --to-code --locked --no-repeat XF86AudioMute exec pactl set-sink-mute \@DEFAULT_SINK@ toggle
-    bindsym --to-code --locked --no-repeat XF86AudioLowerVolume exec pactl set-sink-volume \@DEFAULT_SINK@ -2%
-    bindsym --to-code --locked --no-repeat XF86AudioRaiseVolume exec pactl set-sink-volume \@DEFAULT_SINK@ +2%
-    bindsym --to-code --locked --no-repeat XF86AudioMicMute exec pactl set-source-mute \@DEFAULT_SOURCE@ toggle
+    bindsym --to-code --locked --no-repeat XF86AudioMute exec dms ipc call audio mute
+    bindsym --to-code --locked --no-repeat XF86AudioLowerVolume exec dms ipc call audio decrement 2
+    bindsym --to-code --locked --no-repeat XF86AudioRaiseVolume exec dms ipc call audio increment 2
+    bindsym --to-code --locked --no-repeat XF86AudioMicMute exec dms ipc call mic mute
     bindsym --to-code XF86AudioPlay exec playerctl play-pause
     bindsym --to-code XF86AudioNext exec playerctl next
     bindsym --to-code XF86AudioPrev exec playerctl previous
     # Special keys to adjust brightness via brightnessctl
-    bindsym --to-code --locked --no-repeat XF86MonBrightnessDown exec qs ipc -c rh call brightness down
-    bindsym --to-code --locked --no-repeat XF86MonBrightnessUp exec qs ipc -c rh call brightness up
-    bindsym --to-code --locked --no-repeat $mod+Ctrl+minus exec qs ipc -c rh call brightness down
-    bindsym --to-code --locked --no-repeat $mod+Ctrl+equal exec qs ipc -c rh call brightness up
+    bindsym --to-code --locked --no-repeat XF86MonBrightnessDown exec dms ipc call brightness decrement 5
+    bindsym --to-code --locked --no-repeat XF86MonBrightnessUp exec dms ipc call brightness increment 5
+    bindsym --to-code --locked --no-repeat $mod+Ctrl+minus exec dms ipc call brightness decrement 5
+    bindsym --to-code --locked --no-repeat $mod+Ctrl+equal exec dms ipc call brightness increment 5
 
     # Special key to take a screenshot with grim
 
@@ -279,8 +279,8 @@ bindsym --to-code $mod+r mode "resize"
     bindsym --to-code $mod+c exec ~/.local/bin/hex dictation toggle
 
 #
-# Status Bar: qs-shell (Quickshell, layer-shell)
+# Status Bar: Dux Modular Shell (dms, Quickshell)
 #
-exec --no-startup-id sh -c 'sleep 1; systemctl --user restart qs-shell.service'
+exec --no-startup-id sh -c 'sleep 1; systemctl --user restart dms.service'
 
 

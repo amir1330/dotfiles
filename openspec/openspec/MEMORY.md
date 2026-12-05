@@ -1,9 +1,7 @@
-## 2026-12-06 — скриншоты/запись: свой набор заменён на Quick Capture
+## 2026-12-06 — скриншоты на sway: обёртка grim/slurp → Quick Capture
 
-- Плагин `quickCapture` v5.12.0 (`hthienloc/dms-plugins`) установлен через `dms plugins install` и включён (`dms ipc call plugins enable quickCapture`). IPC target `quickCapture`.
-- Бинды: Print — full+annotate, `$mod+Shift+s` — window, `$mod+Ctrl+s` — region (в аннотаторе O = OCR), `$mod+Shift+r` — запись экрана, `$mod+Ctrl+r` — запись региона.
-- Удалены свои `screenshot.sh`, `screenrecord.sh`, `screenrecord-mic.sh`, `ocr.sh` и их бинды; README/keybinds обновлены. `setup-health` PASS.
-- Скриншоты: `~/Pictures/Screenshots`, записи: `~/Videos/Recordings`. Проверено: png и mp4 создаются.
-- Запись сейчас через `wf-recorder` (без звука). Для звука/паузы и PDF: `sudo pacman -S --needed gpu-screen-recorder img2pdf` (оба в extra).
-- Остался неиспользуемый форк `~/.local/bin/swappy` + `~/projects/swappy` — можно удалить.
+- Причина «не работает»: у Quick Capture на sway не работает свой region-HUD и window capture (в логе: `window capture requires Hyprland, Mango, or niri`), плюс бинд Print был с `--release` и не срабатывал.
+- Решение: `~/.config/sway/scripts/qc-shot.sh full|region|window` — grim (полный/регион через slurp/прямоугольник focused-контейнера через swaymsg+jq), затем `dms ipc call quickCapture openImage <png> edit`. Аннотатор плагина работает.
+- Бинды: Print = full, `$mod+Shift+s` = window, `$mod+Ctrl+s` = region. Запись — по-прежнему `quickCapture recordToggle`.
+- Проверено: Print открывает аннотатор с полным скриншотом.
 

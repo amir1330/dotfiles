@@ -258,7 +258,6 @@ bindsym --to-code $mod+r mode "resize"
     bindsym --to-code --release $mod+Shift+s exec dms ipc call quickCapture screenshot region edit
 
     # Win+Ctrl+S: selected region (annotate, O for OCR)
-    bindsym --to-code --release $mod+Ctrl+s exec dms ipc call quickCapture screenshot window edit
 
     # window rules
 for_window [title="Quick Capture"] floating enable, move position center, border none

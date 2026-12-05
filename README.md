@@ -71,7 +71,7 @@ Optimise the images (`oxipng`, `pngquant`, or ImageMagick) before committing.
 | Music visualiser | [cava](https://github.com/karlstav/cava) | [`cava`](cava/.config/cava) |
 | Browser (+ Gruvbox theme) | [Brave](https://brave.com/) | [`brave`](brave/.config/brave-gruvbox) + [`scripts`](scripts/.scripts) (`brave`, `brave-gruvbox-launch`, `brave-gruvbox-switch`) |
 | File picker / dialogs | [xdg-desktop-portal](https://github.com/flatpak/xdg-desktop-portal) (gtk/wlr backends) | [`xdg-portal`](xdg-portal/.config/xdg-desktop-portal) |
-| Screenshots | grim/slurp (region or window picker) → Quick Capture annotator | [`sway/scripts/qc-shot.sh`](sway/.config/sway/scripts/qc-shot.sh) |
+| Screenshots | one picker (drag a region or click a window) → Quick Capture annotator | [`sway/scripts/qc-shot.sh`](sway/.config/sway/scripts/qc-shot.sh) |
 | Recording | Quick Capture (DMS plugin) | `~/.config/dms/plugins/quickCapture` |
 | System monitor | [btop](https://github.com/aristocratos/btop) | [`btop`](btop/.config/btop) |
 | System info | [fastfetch](https://github.com/fastfetch-cli/fastfetch) | [`fastfetch`](fastfetch/.config/fastfetch) |

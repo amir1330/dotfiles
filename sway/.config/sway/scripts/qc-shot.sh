@@ -56,10 +56,16 @@ EOF
     grim -o "$out_name" "$frame"
     window_boxes > "$list"
 
-    geom="$(python3 "$(dirname "$0")/qc-pick.py" "$frame" "$list" "$ox" "$oy" "$ow" "$oh")" || {
+    # The picker is a normal toplevel, so layer-shell panels (the bar) would
+    # sit above it. Hide the bar for the duration; the frozen frame keeps it.
+    dms ipc call bar hide index 0 >/dev/null 2>&1 || true
+    geom="$(python3 "$(dirname "$0")/qc-pick.py" "$frame" "$list" "$ox" "$oy" "$ow" "$oh")" || geom=""
+    dms ipc call bar reveal index 0 >/dev/null 2>&1 || true
+
+    if [ -z "$geom" ]; then
       rm -f "$frame" "$list"
       exit 0
-    }
+    fi
     [ -n "$geom" ] || { rm -f "$frame" "$list"; exit 0; }
 
     gx=${geom%%,*}
@@ -83,5 +89,13 @@ EOF
 esac
 
 dms ipc call quickCapture openImage "$file" edit >/dev/null
+
+# The annotator remembers its last size; fit it to the crop so a small shot
+# does not open as a huge blurry canvas.
+if [ "$mode" = "pick" ]; then
+  ww=$((gw + 60)); [ "$ww" -lt 420 ] && ww=420; [ "$ww" -gt 1800 ] && ww=1800
+  wh=$((gh + 130)); [ "$wh" -lt 340 ] && wh=340; [ "$wh" -gt 1100 ] && wh=1100
+  (sleep 1.0; swaymsg "[title=\"Quick Capture\"] resize set $ww $wh, move position center" >/dev/null 2>&1) &
+fi
 
 exit 0

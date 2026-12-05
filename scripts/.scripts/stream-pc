@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# stream-pc — open Moonlight on this laptop (connect to the PC's screen).
+set -u
+exec moonlight "$@"

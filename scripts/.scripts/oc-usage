@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# oc-usage — OpenCode Go allowance, from the local server's limits endpoint.
+#
+# Windows (per /docs/console/go): the 5-hour window is 20% of the monthly
+# allowance, the weekly window is 50%, and the monthly one resets with the
+# paid period. "used" is the share of that window's own allowance.
+#
+# Usage: oc-usage [-q]   (-q prints one line for a bar/statusline)
+set -euo pipefail
+
+raw=$(opencode api get /api/experimental/usage/limits 2>/dev/null) || {
+  echo "oc-usage: cannot reach the OpenCode server" >&2
+  exit 1
+}
+
+python3 - "$raw" "${1:-}" <<'PY'
+import datetime, json, sys
+
+data = json.loads(sys.argv[1])["data"]
+go = data["go"]
+now = datetime.datetime.now()
+order = (("rolling", "5-hour"), ("weekly", "weekly"), ("monthly", "monthly"))
+
+def reset(ms):
+    return datetime.datetime.fromtimestamp(ms / 1000)
+
+def human(delta):
+    h = delta.total_seconds() / 3600
+    if h < 1:
+        return f"{h * 60:.0f}m"
+    if h < 48:
+        return f"{h:.0f}h"
+    return f"{h / 24:.0f}d"
+
+if sys.argv[2] == "-q":
+    w = go["weekly"]
+    print(f"go {100 - w['percent']}%wk {reset(w['resetsAt']):%a %H:%M}")
+    raise SystemExit(0)
+
+print(f"now {now:%a %d %b %H:%M}")
+print(f"{'window':8} {'used':>5} {'left':>5}  {'resets':16}  {'in':>5}")
+for key, label in order:
+    w = go[key]
+    used = w["percent"]
+    t = reset(w["resetsAt"])
+    flag = "  LIMITED" if w.get("limited") else ""
+    print(f"{label:8} {used:4}% {100 - used:4}%  {t:%a %d %b %H:%M}  {human(t - now):>5}{flag}")
+
+legacy = [b for b in data.get("budgets") or [] if b]
+print(f"\nbudgets/extra-usage: {legacy if legacy else 'none (hard stop at limits)'}")
+print(f"workspace: {data['workspace']['name']} — {data['workspace']['usageURL']}")
+PY

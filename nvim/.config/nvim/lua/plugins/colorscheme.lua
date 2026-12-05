@@ -14,7 +14,7 @@ local function apply_theme()
   local theme = read_theme()
   vim.o.background = theme
   require("gruvbox").setup({
-    contrast = theme == "light" and "medium" or "hard",
+    contrast = "medium",
   })
   vim.cmd.colorscheme("gruvbox")
 end

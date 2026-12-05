@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# firefox-auto — launch Firefox with a WebDriver BiDi endpoint so agents can
+# drive it (browse is Chromium-only; Firefox 160 dropped CDP).
+#
+# While the port is on, Firefox paints its "remote control" marker: a red
+# striped overlay on the address bar (`:root[remotecontrol]`). That is expected
+# and deliberate — it disappears in a plain launch. Endpoint:
+# ws://127.0.0.1:9222/session (loopback only).
+set -euo pipefail
+exec /usr/bin/firefox --remote-debugging-port=9222 "$@"

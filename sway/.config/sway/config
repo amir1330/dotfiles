@@ -3,7 +3,6 @@ exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DE
 exec --no-startup-id /usr/lib/xdg-desktop-portal-gnome
 exec --no-startup-id /usr/lib/xdg-desktop-portal -r
 exec libinput-gestures -c .config/libinput-gestures/sway.conf
-exec wl-paste --type text --watch ~/.local/bin/rh-shell clip-store
 exec /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
 exec --no-startup-id blueman-applet
 exec --no-startup-id udiskie
@@ -13,7 +12,7 @@ exec --no-startup-id ~/.config/sway/scripts/nautilus-preload.sh
 # Idle policy: no time-based autolock (removed per user). Lock happens on
 # lid close and always before any sleep. Lid-close suspend (180s) is
 # scheduled by lid.sh, cancelled on lid open.
-exec swayidle -w before-sleep '~/.config/sway/scripts/lock.sh' after-resume 'systemctl --user restart rh-shell-bar.service rh-shell-osd.service'
+exec swayidle -w before-sleep '~/.config/sway/scripts/lock.sh' after-resume 'systemctl --user restart qs-shell.service'
 # Lid: lock + panel off on close, panel back on open.
 bindswitch --reload --locked lid:on exec ~/.config/sway/scripts/lid.sh close
 bindswitch --reload --locked lid:off exec ~/.config/sway/scripts/lid.sh open
@@ -31,7 +30,7 @@ set $right l
 set $term kitty
 
 # Your preferred application launcher
-set $menu ~/.local/bin/rh-shell apps
+set $menu qs ipc -c rh call launcher toggle
 set $run ~/.local/bin/rh-shell run
 set $browser qutebrowser
 set $fileexp /usr/bin/nautilus --new-window
@@ -94,13 +93,13 @@ input type:pointer {
     # Start fileexplorer
     bindsym --to-code $mod+e exec $fileexp
     # Power / session menu (the control shade has the power row)
-    bindsym --to-code $mod+z exec ~/.local/bin/rh-shell panel control
+    bindsym --to-code $mod+z exec qs ipc -c rh call shade toggle
 
     # Clipboard history
-    bindsym --to-code $mod+v exec ~/.local/bin/rh-shell clip
+    bindsym --to-code $mod+v exec qs ipc -c rh call clipboard toggle
 
     # Wallpaper picker
-    bindsym --to-code $mod+Shift+w exec ~/.local/bin/rh-shell wall
+    bindsym --to-code $mod+Shift+w exec qs ipc -c rh call wallpaper toggle
     # night mode
     bindsym --to-code $mod+Ctrl+Shift+n exec wlsunset -T 5000
     # disable nightmode
@@ -245,10 +244,10 @@ bindsym --to-code $mod+r mode "resize"
     bindsym --to-code XF86AudioNext exec playerctl next
     bindsym --to-code XF86AudioPrev exec playerctl previous
     # Special keys to adjust brightness via brightnessctl
-    bindsym --to-code --locked --no-repeat XF86MonBrightnessDown exec ~/.config/rh-shell/scripts/backlight.sh down
-    bindsym --to-code --locked --no-repeat XF86MonBrightnessUp exec ~/.config/rh-shell/scripts/backlight.sh up
-    bindsym --to-code --locked --no-repeat $mod+Ctrl+minus exec ~/.config/rh-shell/scripts/backlight.sh down
-    bindsym --to-code --locked --no-repeat $mod+Ctrl+equal exec ~/.config/rh-shell/scripts/backlight.sh up
+    bindsym --to-code --locked --no-repeat XF86MonBrightnessDown exec qs ipc -c rh call brightness down
+    bindsym --to-code --locked --no-repeat XF86MonBrightnessUp exec qs ipc -c rh call brightness up
+    bindsym --to-code --locked --no-repeat $mod+Ctrl+minus exec qs ipc -c rh call brightness down
+    bindsym --to-code --locked --no-repeat $mod+Ctrl+equal exec qs ipc -c rh call brightness up
 
     # Special key to take a screenshot with grim
 
@@ -282,6 +281,6 @@ bindsym --to-code $mod+r mode "resize"
 #
 # Status Bar: rh-shell (Rust, layer-shell). Waybar stays installed as fallback:
 #
-exec --no-startup-id sh -c 'sleep 1; systemctl --user restart rh-shell-bar.service rh-shell-osd.service'
+exec --no-startup-id sh -c 'sleep 1; systemctl --user restart qs-shell.service'
 
 

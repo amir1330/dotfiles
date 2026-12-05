@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# stream-host on|off|status — share this laptop over Moonlight when you want to,
+# instead of running Sunshine (and its headless output) all the time.
+set -u
+svc=app-dev.lizardbyte.app.Sunshine.service
+case "${1:-status}" in
+  on)
+    out=$("$HOME/.scripts/second-display" on "${2:-}" | sed "s/ .*//") || exit 1
+    # Sunshine matches by name first; the name changes (HEADLESS-1/2/...), so
+    # also pin the index of the second logical output.
+    sed -i "s/^output_name.*/output_name = ${out}/" ~/.config/sunshine/sunshine.conf
+    systemctl --user start "$svc"
+    sleep 2
+    echo "hosting: $(systemctl --user is-active $svc) — serving $out ($($HOME/.scripts/second-display status))"
+    ;;
+  off)
+    systemctl --user stop "$svc"
+    ~/.scripts/second-display off
+    echo "hosting stopped"
+    ;;
+  status)
+    echo "sunshine: $(systemctl --user is-active $svc 2>/dev/null)"
+    ~/.scripts/second-display status
+    echo "output_name: $(grep -m1 '^output_name' ~/.config/sunshine/sunshine.conf)"
+    ;;
+  *) echo "usage: stream-host on|off|status"; exit 1 ;;
+esac

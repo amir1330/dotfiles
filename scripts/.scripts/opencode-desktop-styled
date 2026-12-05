@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# opencode-desktop-styled — launch the OpenCode desktop app with square corners.
+#
+# The app is an Electron bundle inside a root-owned asar, so instead of patching
+# files it is started with a DevTools port and a small injector adds a <style>
+# override to every renderer. Nothing on disk in /usr is touched.
+set -u
+
+PORT=${OPENCODE_CDP_PORT:-9333}
+CSS="$HOME/.config/ai.opencode.desktop/square.css"
+
+mkdir -p "$(dirname "$CSS")"
+if [[ ! -f "$CSS" ]]; then
+  cat > "$CSS" <<'CSS'
+/* square everything in the OpenCode desktop UI */
+*, *::before, *::after {
+  border-radius: 0 !important;
+}
+CSS
+fi
+
+opencode-desktop --remote-debugging-port="$PORT" "$@" &
+APP=$!
+
+node "$HOME/.scripts/opencode-square.mjs" "$PORT" "$CSS" &
+INJ=$!
+
+trap 'kill "$INJ" 2>/dev/null' EXIT INT TERM
+wait "$APP"

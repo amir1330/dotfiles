@@ -15,3 +15,6 @@ PS1='[\u@\h \W]\$ '
 export GTK_USE_PORTAL=1
 # helper scripts (screenshot, setup-health, ...)
 export PATH="$HOME/.scripts:$PATH"
+
+# Gruvbox: starship palette follows the current theme mode
+[ -f "$HOME/.local/state/gruvbox/current/starship.toml" ] && export STARSHIP_CONFIG="$HOME/.local/state/gruvbox/current/starship.toml"

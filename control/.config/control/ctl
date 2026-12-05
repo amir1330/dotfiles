@@ -1,0 +1,172 @@
+#!/usr/bin/env bash
+# ctl — backend for the control-center rofi hub.
+# Usage: ctl <domain> <action> [args]
+# Domains: wifi bluetooth audio brightness theme display nightlight input power face
+# Every domain supports: status (one-line), menu (rofi lines).
+set -u
+
+notify() { notify-send "Control" "$*" 2>/dev/null || true; }
+
+# ---------------------------------------------------------------- wifi ---
+wifi_status() {
+  local route dev src ssid
+  route=$(ip -o -4 route show default 2>/dev/null | head -1)
+  [[ -z "$route" ]] && { echo "offline"; return; }
+  dev=$(awk '{for (i=1;i<=NF;i++) if ($i=="dev") print $(i+1)}' <<<"$route")
+  src=$(awk '{for (i=1;i<=NF;i++) if ($i=="src") print $(i+1)}' <<<"$route")
+  ssid=$(nmcli -t -f ACTIVE,SSID dev wifi 2>/dev/null | awk -F: '$1=="yes"{print $2; exit}')
+  if [[ -n "$ssid" ]]; then echo "$ssid $src";
+  else echo "${src:-up}"; fi
+}
+wifi_menu() {
+  wifi_status
+  echo "---"
+  nmcli -t -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list --rescan no 2>/dev/null \
+    | head -15 | awk -F: '{mark=($1=="*")?"* ":"  "; print mark $2" "$3"% "$4}' | grep . || echo "  (no scan)"
+  echo "---"
+  echo "open nmtui"
+  echo "toggle wifi"
+}
+wifi_action() { case "${1:-}" in
+  nmtui) kitty --class nmtui -e nmtui & ;;
+  toggle) nmcli radio wifi "$(nmcli -t -f WIFI general 2>/dev/null | grep -q enabled && echo off || echo on)" ;;
+  *) kitty --class nmtui -e nmtui & ;;
+esac }
+
+# ----------------------------------------------------------- bluetooth ---
+bt_status() {
+  local p n
+  p=$(timeout 4 bluetoothctl show 2>/dev/null | awk '/Powered:/{print $2}')
+  [[ "$p" != "yes" ]] && { echo "off"; return; }
+  n=$(timeout 4 bluetoothctl devices Connected 2>/dev/null | grep -c .)
+  (( n > 0 )) && echo "on $n connected" || echo "on"
+}
+bt_menu() {
+  bt_status; echo "---"
+  timeout 4 bluetoothctl devices Connected 2>/dev/null | sed 's/^Device //' | head -10
+  echo "---"
+  echo "toggle power"
+  echo "open bluetui"
+}
+bt_action() { case "${1:-}" in
+  toggle) bluetoothctl power "$(timeout 4 bluetoothctl show 2>/dev/null | grep -q 'Powered: yes' && echo off || echo on)" ;;
+  *) kitty --class bluetui -e bluetui & ;;
+esac }
+
+# --------------------------------------------------------------- audio ---
+audio_status() {
+  local mute vol
+  mute=$(pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | awk '{print $2}')
+  vol=$(pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | grep -o '[0-9]*%' | head -1)
+  [[ "$mute" == "yes" ]] && echo "muted $vol" || echo "$vol"
+}
+audio_menu() {
+  audio_status; echo "---"
+  echo "mute toggle"
+  echo "volume +2%"
+  echo "volume -2%"
+  echo "mic mute toggle"
+  echo "open pavucontrol"
+}
+audio_action() { case "${1:-}" in
+  mute) pactl set-sink-mute @DEFAULT_SINK@ toggle ;;
+  up) pactl set-sink-volume @DEFAULT_SINK@ +2% ;;
+  down) pactl set-sink-volume @DEFAULT_SINK@ -2% ;;
+  mic) pactl set-source-mute @DEFAULT_SOURCE@ toggle ;;
+  *) pavucontrol & ;;
+esac }
+
+# ---------------------------------------------------------- brightness ---
+bl_status() { brightnessctl -d intel_backlight -m 2>/dev/null | awk -F, '{gsub(/%/,"",$4); print $4"%"}'; }
+bl_menu() { bl_status; echo "---"; echo "brighter +2%"; echo "dimmer -2%"; }
+bl_action() {
+  ~/.config/waybar/scripts/backlight.sh "${1:-}" 2>/dev/null \
+    || { brightnessctl -d intel_backlight set "${1:-up}" == up && echo +2% || echo 2%- >/dev/null; pkill -RTMIN+8 waybar 2>/dev/null; }
+}
+
+# --------------------------------------------------------------- theme ---
+theme_status() { cat ~/.cache/current-theme 2>/dev/null || echo dark; }
+theme_menu() { theme_status; echo "---"; echo "toggle dark/light"; echo "pick wallpaper"; }
+theme_action() { case "${1:-}" in
+  pick) ~/.config/sway/scripts/wallpaper-picker.sh & ;;
+  *) ~/.scripts/theme-apply toggle ;;
+esac }
+
+# ------------------------------------------------------------- display ---
+display_status() { swaymsg -t get_outputs 2>/dev/null | python3 -c "import json,sys; print(' '.join(o['name']+':'+str(o['current_mode']['width'])+'x'+str(o['current_mode']['height']) for o in json.load(sys.stdin) if o['active']))" 2>/dev/null || echo unknown; }
+display_menu() { display_status; echo "---"; echo "list outputs"; echo "night-light toggle"; }
+display_action() { swaymsg -t get_outputs 2>/dev/null | python3 -m json.tool 2>/dev/null | head -40; }
+
+# ---------------------------------------------------------- nightlight ---
+nl_status() { pgrep -x wlsunset >/dev/null && echo "on" || echo "off"; }
+nl_menu() { nl_status; echo "---"; echo "toggle"; echo "on"; echo "off"; }
+nl_action() { case "${1:-}" in
+  on) pgrep -x wlsunset >/dev/null || (wlsunset -T 5000 &);;
+  off) killall wlsunset 2>/dev/null;;
+  *) pgrep -x wlsunset >/dev/null && killall wlsunset 2>/dev/null || (wlsunset -T 5000 &);;
+esac; notify "Night light: $(nl_status)"; }
+
+# --------------------------------------------------------------- input ---
+input_status() {
+  swaymsg -t get_inputs 2>/dev/null | python3 -c "
+import json,sys
+for i in json.load(sys.stdin):
+    if i.get('type')=='touchpad':
+        print('touchpad', 'enabled' if not i.get('libinput',{}).get('send_events')=='disabled' else 'disabled'); break" 2>/dev/null || echo unknown
+}
+input_menu() { input_status; echo "---"; echo "touchpad toggle"; echo "keyboard layouts: us,ru"; }
+input_action() {
+  local state
+  state=$(swaymsg -t get_inputs 2>/dev/null | python3 -c "
+import json,sys
+for i in json.load(sys.stdin):
+    if i.get('type')=='touchpad': print(i['identifier']); break" 2>/dev/null)
+  [[ -n "$state" ]] && swaymsg input "$state" events toggle 2>/dev/null
+  notify "Input: $(input_status)"
+}
+
+# --------------------------------------------------------------- power ---
+power_profile() { busctl get-property net.hadess.PowerProfiles /net/hadess/PowerProfiles net.hadess.PowerProfiles ActiveProfile 2>/dev/null | tr -d '"s '; }
+power_status() { echo "$(power_profile) $(cat /sys/class/power_supply/BAT1/capacity 2>/dev/null)%"; }
+power_menu() { power_status; echo "---"; echo "profile next"; echo "lock"; echo "suspend"; echo "reboot"; echo "shutdown"; }
+power_action() { case "${1:-}" in
+  lock) ~/.config/sway/scripts/lock.sh & ;;
+  suspend) ~/.config/sway/scripts/lock.sh & sleep 1; systemctl suspend ;;
+  reboot) systemctl reboot ;;
+  shutdown) systemctl poweroff ;;
+  *) # profile-next: power-saver -> balanced -> performance
+     local cur
+     cur=$(power_profile)
+     case "$cur" in
+       power-saver) busctl set-property net.hadess.PowerProfiles /net/hadess/PowerProfiles net.hadess.PowerProfiles ActiveProfile s balanced ;;
+       balanced) busctl set-property net.hadess.PowerProfiles /net/hadess/PowerProfiles net.hadess.PowerProfiles ActiveProfile s performance ;;
+       *) busctl set-property net.hadess.PowerProfiles /net/hadess/PowerProfiles net.hadess.PowerProfiles ActiveProfile s power-saver ;;
+     esac
+     notify "Power: $(power_profile)";;
+esac }
+
+# ---------------------------------------------------------------- face ---
+face_status() { n=$(ls /etc/howdy/models/*.dat 2>/dev/null | wc -l); command -v howdy >/dev/null && echo "howdy enrolled: $n" || echo "howdy not installed"; }
+face_menu() { face_status; echo "---"; echo "enroll face (sudo howdy add)"; echo "test face (sudo howdy test)"; echo "install howdy (yay -S howdy)"; }
+face_action() { case "${1:-}" in
+  add) kitty --class howdy -e bash -c 'sudo howdy add; echo; echo ---; sudo howdy test; read -n1' & ;;
+  test) kitty --class howdy -e bash -c 'sudo howdy test; read -n1' & ;;
+  *) notify "Install: yay -S howdy (RGB cam works, fails in dark)";;
+esac }
+
+# ------------------------------------------------------------ dispatch ---
+domain="${1:-}"; action="${2:-status}"; shift 2 2>/dev/null || true
+case "$domain" in
+  wifi) case "$action" in status) wifi_status;; menu) wifi_menu;; *) wifi_action "$action";; esac;;
+  bluetooth|bt) case "$action" in status) bt_status;; menu) bt_menu;; *) bt_action "$action";; esac;;
+  audio|sound|vol) case "$action" in status) audio_status;; menu) audio_menu;; mute|up|down|mic|gui) audio_action "$action";; *) audio_action gui;; esac;;
+  brightness|backlight|bl) case "$action" in status) bl_status;; menu) bl_menu;; up|down) bl_action "$action";; *) bl_menu;; esac;;
+  theme) case "$action" in status) theme_status;; menu) theme_menu;; *) theme_action "$action";; esac;;
+  display|monitor) case "$action" in status) display_status;; menu) display_menu;; *) display_action;; esac;;
+  nightlight|night) case "$action" in status) nl_status;; menu) nl_menu;; *) nl_action "$action";; esac;;
+  input|touchpad) case "$action" in status) input_status;; menu) input_menu;; *) input_action;; esac;;
+  power) case "$action" in status) power_status;; menu) power_menu;; *) power_action "$action";; esac;;
+  face|howdy) case "$action" in status) face_status;; menu) face_menu;; *) face_action "$action";; esac;;
+  keybinds) ~/.config/sway/scripts/keybinds.sh & ;;
+  *) echo "usage: ctl <wifi|bluetooth|audio|brightness|theme|display|nightlight|input|power|face|keybinds> <status|menu|action>"; exit 1;;
+esac

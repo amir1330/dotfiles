@@ -1,0 +1,34 @@
+[
+  {
+    "updateUrl": null,
+    "name": "JetBrains Mono + square corners",
+    "enabled": true,
+    "sections": [
+      {
+        "code": "html, body, body *:not(svg):not(i):not([aria-hidden=\"true\"]):not([class*=\"icon\"]):not([class*=\"fa-\"]):not(.fa):not(.fas):not(.far):not(.fab) {\n  font-family: \"JetBrains Mono\", \"JetBrainsMono Nerd Font\", \"Segoe UI Emoji\", \"Apple Color Emoji\", monospace !important;\n}\n\ncode, pre, kbd, samp {\n  font-family: \"JetBrains Mono\", \"JetBrainsMono Nerd Font\", monospace !important;\n}\n\n*, *::before, *::after {\n  border-radius: 0 !important;\n}",
+        "urls": [],
+        "urlPrefixes": [],
+        "domains": [],
+        "regexps": [
+          "https?://(?!localhost|127\\.0\\.0\\.1|0\\.0\\.0\\.0|\\[::1\\]).*"
+        ]
+      }
+    ]
+  },
+  {
+    "updateUrl": null,
+    "name": "Telegram Web: no bubble tail",
+    "enabled": true,
+    "sections": [
+      {
+        "code": ".bubble-tail,\n.svg-appendix,\n[class*=\"bubble-tail\"] {\n  display: none !important;\n}",
+        "urls": [],
+        "urlPrefixes": [],
+        "domains": [
+          "web.telegram.org"
+        ],
+        "regexps": []
+      }
+    ]
+  }
+]

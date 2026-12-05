@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# stream-display — choose what this laptop streams to Moonlight clients.
+#   second  (default) : HEADLESS-1, i.e. the PC acts as a *second monitor*
+#   mirror            : eDP-1, i.e. clients see the laptop's own screen
+set -u
+mode=${1:-}
+case "$mode" in
+  second) out=HEADLESS-1; ~/.scripts/second-display ;;
+  mirror) out=eDP-1 ;;
+  *) echo "usage: stream-display second|mirror"; exit 1 ;;
+esac
+sed -i "s/^output_name.*/output_name = ${out}/" ~/.config/sunshine/sunshine.conf
+systemctl --user daemon-reload
+systemctl --user restart app-dev.lizardbyte.app.Sunshine.service
+sleep 2
+echo "laptop streams: ${out} ($(systemctl --user is-active app-dev.lizardbyte.app.Sunshine.service))"

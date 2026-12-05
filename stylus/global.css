@@ -1,0 +1,10 @@
+/* Global: JetBrains Mono everywhere + square corners.
+   Kept as single-line selectors on purpose: a line break inside a selector
+   chain is a descendant combinator and silently breaks it. */
+html, body, body *:not(i):not(svg):not(code):not(pre):not(kbd):not(samp):not(.fa):not(.fas):not(.far):not(.fab):not([class*="icon"]):not([class*="Icon"]):not([class*="material-icons"]):not([class*="material-symbols"]):not([class*="glyphicon"]) {
+  font-family: "JetBrains Mono", "JetBrainsMono Nerd Font", monospace !important;
+}
+
+*, *::before, *::after {
+  border-radius: 0 !important;
+}

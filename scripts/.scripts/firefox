@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# firefox — plain launch, no automation endpoint.
+#
+# Firefox marks any remotely-controlled window with a red striped overlay on
+# the address bar (`:root[remotecontrol]` in urlbar.css). That is the price of
+# running with --remote-debugging-port, so the port is opt-in: use
+# firefox-auto when an agent needs to drive the browser, this wrapper when it
+# is just you browsing.
+set -euo pipefail
+exec /usr/bin/firefox "$@"

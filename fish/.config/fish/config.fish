@@ -5,6 +5,9 @@ function fish_greeting
     fastfetch
 end
 
+if test -f ~/.local/state/gruvbox/current/starship.toml
+    set -gx STARSHIP_CONFIG ~/.local/state/gruvbox/current/starship.toml
+end
 starship init fish | source
 
 alias ff fastfetch

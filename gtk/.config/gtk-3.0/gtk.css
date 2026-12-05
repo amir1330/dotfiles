@@ -1,7 +1,7 @@
-/* Gruvbox-Dark unified — Thunar + GtkFileChooser (portal) consistency.
- * Replaces old Matugen leftovers that caused explorer inconsistencies.
- * Theme itself (Gruvbox-Dark) already provides Gruvbox colours;
- * this file only forces square corners and removes rounding/shadows.
+/* GTK3 — square corners + palette taken from the active GTK theme.
+ * The theme itself (Colloid-Gruvbox-Dark/Light) carries the canonical
+ * Gruvbox colours; this file only removes rounding/shadows and makes
+ * file chooser, Thunar and dialog surfaces use the same theme colours.
  */
 
 * {
@@ -9,19 +9,19 @@
     -GtkWidget-window-dragging: true;
 }
 
-/* Client-side decorations: square, Gruvbox border like sway pixel borders */
+/* Client-side decorations: square, theme border like sway pixel borders */
 window.background.csd,
 dialog.background.csd,
 messagedialog.csd,
 .background.csd {
     border-radius: 0;
-    border: 2px solid #3c3836;
+    border: 2px solid @borders;
     box-shadow: none;
 }
 
 window.background.csd:backdrop,
 dialog.background.csd:backdrop {
-    border-color: #3c3836;
+    border-color: @borders;
     box-shadow: none;
 }
 
@@ -44,7 +44,7 @@ tooltip,
 combobox window.popup,
 treeview window.popup {
     border-radius: 0;
-    border: 1px solid #3c3836;
+    border: 1px solid @borders;
     box-shadow: none;
 }
 
@@ -71,33 +71,18 @@ iconview {
     border-radius: 0;
 }
 
-/* Thunar + file chooser sidebar: match sway darkgray, no rounded selection */
 placessidebar,
 sidebar,
 paned > separator,
 filechooser placessidebar,
-thunar placessidebar {
-    border-radius: 0;
-}
-
-placessidebar row:selected,
-sidebar row:selected,
-treeview.view:selected,
-iconview.view:selected,
-.view:selected {
-    border-radius: 0;
-}
-
-/* Scrollbars thin + square */
+thunar placessidebar,
 scrollbar,
 scrollbar trough,
 scrollbar slider {
     border-radius: 0;
 }
 
-/* --- Gruvbox background unification ---
- * Upstream theme paints .view near-black while windows are #282828.
- * Force one palette: view #282828, sidebar #1d2021, selection yellow. */
+/* Views, lists and sidebars: one surface family, no near-black patch */
 .view,
 treeview.view,
 iconview.view,
@@ -108,16 +93,18 @@ iconview,
 window.background filechooser treeview.view,
 window.background filechooser iconview.view,
 window.background treeview.view {
-    background-color: #282828;
-    color: #ebdbb2;
+    background-color: @theme_base_color;
+    color: @theme_fg_color;
 }
 
 .view:selected,
 treeview.view:selected,
 iconview.view:selected,
+placessidebar row:selected,
+sidebar row:selected,
 row:selected {
-    background-color: alpha(#ebdbb2, 0.14);
-    color: #fbf1c7;
+    background-color: @theme_selected_bg_color;
+    color: @theme_selected_fg_color;
 }
 
 placessidebar,
@@ -125,64 +112,56 @@ sidebar,
 filechooser placessidebar,
 source-list,
 placessidebar.sidebar {
-    background-color: #282828;
-    color: #ebdbb2;
+    background-color: @theme_bg_color;
+    color: @theme_fg_color;
 }
 
 placessidebar row,
 sidebar row {
-    color: #ebdbb2;
-}
-
-placessidebar row:selected,
-sidebar row:selected {
-    background-color: #3c3836;
-    color: #fabd2f;
+    color: @theme_fg_color;
 }
 
 entry,
 textview text,
 textview {
-    background-color: #1d2021;
-    color: #ebdbb2;
+    background-color: @theme_base_color;
+    color: @theme_fg_color;
 }
 
-/* --- File chooser breadcrumb / location bar ---
- * The path bar above the file list rendered near-black while the
- * view is brown. Blend it into the view: brown bg, cream text. */
+/* File chooser breadcrumb / location bar */
 filechooser .path-bar,
 filechooser box.path-bar,
 filechooser .location-bar,
 filechooser searchbar,
 filechooser searchbar revealer box {
-    background-color: #282828;
-    color: #ebdbb2;
+    background-color: @theme_bg_color;
+    color: @theme_fg_color;
     border: none;
     box-shadow: none;
 }
 
 filechooser .path-bar button,
 filechooser .location-bar button {
-    background-color: #282828;
-    color: #ebdbb2;
-    border: 1px solid #504945;
+    background-color: @theme_bg_color;
+    color: @theme_fg_color;
+    border: 1px solid @borders;
 }
 
 filechooser .path-bar button:checked,
 filechooser .path-bar button:active {
-    background-color: #504945;
-    color: #fabd2f;
+    background-color: @theme_selected_bg_color;
+    color: @theme_selected_fg_color;
 }
 
-/* --- Dialog chrome like Nautilus: headerbar + bottom bar #3b3a36 --- */
+/* Dialog chrome: same surface as the rest of the theme */
 dialog headerbar,
 messagedialog headerbar,
 filechooser dialog headerbar,
 dialog filechooser headerbar,
 filechooser .dialog-action-area,
 filechooser dialog .dialog-action-area {
-    background-color: #3b3a36;
-    color: #ebdbb2;
+    background-color: @theme_bg_color;
+    color: @theme_fg_color;
     border: none;
     box-shadow: none;
 }

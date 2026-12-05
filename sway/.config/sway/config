@@ -252,13 +252,13 @@ bindsym --to-code $mod+r mode "resize"
     # Screenshots: grim/slurp on sway, opened in Quick Capture's annotator
 
     # Print: fullscreen
-    bindsym --to-code Print exec ~/.config/sway/scripts/qc-shot.sh full
+    bindsym --to-code Print exec dms ipc call quickCapture screenshot full edit
 
     # Win+Shift+S: active window
-    bindsym --to-code --release $mod+Shift+s exec ~/.config/sway/scripts/qc-shot.sh pick
+    bindsym --to-code --release $mod+Shift+s exec dms ipc call quickCapture screenshot region edit
 
     # Win+Ctrl+S: selected region (annotate, O for OCR)
-    bindsym --to-code --release $mod+Ctrl+s exec ~/.config/sway/scripts/qc-shot.sh window
+    bindsym --to-code --release $mod+Ctrl+s exec dms ipc call quickCapture screenshot window edit
 
     # window rules
 for_window [title="Quick Capture"] floating enable, move position center, border none

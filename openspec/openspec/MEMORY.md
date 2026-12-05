@@ -1,6 +1,8 @@
-## 2026-12-06 — фиксы пикера и аннотатора
+## 2026-12-06 — починил DMS на Sway (window capture + снап окон в HUD)
 
-- Пикер (GTK toplevel) оказывался ПОД layer-shell баром: клики в верхней полосе уходили в бар. Теперь на время выбора бар скрывается (`dms ipc call bar hide index 0`), после — reveal; в замороженном кадре бар остаётся.
-- Аннотатор открывался на 95% экрана и растягивал маленький кроп в мыльный холст; внешний resize через 0.4 с давал белый холст (картинка ещё не загрузилась). Решение: resize через 1.0 с по размеру кропа (420x340 для 300x100), картинка рендерится.
-- Всё в `qc-shot.sh pick`; бинд `$mod+Shift+s` один, drag = регион, клик = окно.
+- Причина: `GetActiveWindow` в DMS знал только Hyprland/Mango/niri; HUD умел снапить только поповеры DMS.
+- Патч исходников 2.1.2: новый `core/internal/screenshot/sway.go` (swaymsg get_tree → focused window + snap targets),case CompositorSway, `fetchShellSnapTargets` добавляет окна Sway.
+- Собрал `make -C core build`, заменил `~/.local/share/dms/bin/dms` (бэкап `dms.bak`), сервис перезапущен.
+- Теперь: `dms screenshot window` работает (1908x1146), в HUD наведение/клик по окну выбирает окно, drag — регион. Бинды: Print full, `$mod+Shift+s` region, `$mod+Ctrl+s` window — все через `dms ipc call quickCapture ... edit`.
+- Патч и инструкция: `dotfiles/patches/dms-sway-2.1.2/`; GTK-пикер `qc-pick.py` больше не используется (можно удалить).
 

@@ -1,7 +1,8 @@
-## 2026-12-06 — аннотатор Quick Capture: размер окна
+## 2026-12-06 — компактный тулбар аннотатора
 
-- Причина «сломанного» вида: Quickshell `FloatingWindow` фиксирует размер при мапе и игнорирует `width`/`implicitWidth` после показа. Окно открывалось в 95% экрана (картинка ещё не загружена), ресайз снаружи/из QML не применялся.
-- Фикс в `QuickCaptureModal.qml`: `bgSizeProbe` (Image, asynchronous:false) + окно показывается только когда известен размер картинки (`showSettleTimer`, типа 40 мс, фолбэк 1.2 с); `modalWidth/Height` считаются от `_bgSourceW/H`, минимум 360x260 (был floor по ширине тулбара 1490 — из-за него окно было огромным и картинка мыльная).
-- Проверено: 200x150 → окно 360x260 по центру, 1908x1146 → 1824x1100; Ctrl+S сохраняет; повторное открытие пересчитывает размер.
-- Патч плагина (RU scan-code + размер) обновлён: `dotfiles/patches/quickcapture-ru-scan.patch`; README рядом.
+- Полный тулбар Quick Capture ~1130 px: в окне на маленький кроп кнопки обрезались. Полный ряд физически не влезает в 360 px, поэтому для floating-окна сделан `compactMode` в `components/toolbar/QuickCaptureToolbar.qml`: [текущий инструмент → сетка инструментов] [More Tools] [цвет → палитра] [толщина → слайдер] [undo] [save] [close], всё в поповерах.
+- `QuickCaptureModal.qml`: `_compactToolbar = floatingMode`, `_minModalW = 360` для floating; overlay-режим по-прежнему с полным тулбаром.
+- С полного тулбара убраны редкие инструменты (line, ellipse, stamp, spotlight, callout) — остаются на хоткеях; на панели 7: pen, arrow, rect, text, pixelate, redact, highlighter.
+- Проверено: кроп 200x150 → окно 360x260, все кнопки на месте, поповеры инструментов/палитры/толщины открываются; 1908x1146 → 1824x1100; хоткей «4» переключает инструмент.
+- Патч: `dotfiles/patches/quickcapture.patch` + README; мёртвые `qc-shot.sh`/`qc-pick.py` удалены.
 

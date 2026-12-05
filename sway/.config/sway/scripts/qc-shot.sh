@@ -15,7 +15,7 @@ case "$mode" in
   full)
     ;;
   region)
-    geom="$(slurp)" || exit 0
+    geom="$(slurp -b 00000066 -d)" || exit 0
     ;;
   window)
     geom="$(swaymsg -t get_tree | jq -r '

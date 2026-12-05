@@ -255,10 +255,10 @@ bindsym --to-code $mod+r mode "resize"
     bindsym --to-code Print exec ~/.config/sway/scripts/qc-shot.sh full
 
     # Win+Shift+S: active window
-    bindsym --to-code --release $mod+Shift+s exec ~/.config/sway/scripts/qc-shot.sh window
+    bindsym --to-code --release $mod+Shift+s exec ~/.config/sway/scripts/qc-shot.sh region
 
     # Win+Ctrl+S: selected region (annotate, O for OCR)
-    bindsym --to-code --release $mod+Ctrl+s exec ~/.config/sway/scripts/qc-shot.sh region
+    bindsym --to-code --release $mod+Ctrl+s exec ~/.config/sway/scripts/qc-shot.sh window
 
     # window rules
     for_window [app_id="org.gnome.Characters"] floating enable

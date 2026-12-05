@@ -1,8 +1,8 @@
-## 2026-12-06 — компактный тулбар аннотатора
+## 2026-12-06 — виджет намазов в DMS
 
-- Полный тулбар Quick Capture ~1130 px: в окне на маленький кроп кнопки обрезались. Полный ряд физически не влезает в 360 px, поэтому для floating-окна сделан `compactMode` в `components/toolbar/QuickCaptureToolbar.qml`: [текущий инструмент → сетка инструментов] [More Tools] [цвет → палитра] [толщина → слайдер] [undo] [save] [close], всё в поповерах.
-- `QuickCaptureModal.qml`: `_compactToolbar = floatingMode`, `_minModalW = 360` для floating; overlay-режим по-прежнему с полным тулбаром.
-- С полного тулбара убраны редкие инструменты (line, ellipse, stamp, spotlight, callout) — остаются на хоткеях; на панели 7: pen, arrow, rect, text, pixelate, redact, highlighter.
-- Проверено: кроп 200x150 → окно 360x260, все кнопки на месте, поповеры инструментов/палитры/толщины открываются; 1908x1146 → 1824x1100; хоткей «4» переключает инструмент.
-- Патч: `dotfiles/patches/quickcapture.patch` + README; мёртвые `qc-shot.sh`/`qc-pick.py` удалены.
+- Поставил плагин `prayerTimesEnhanced` (Dankbar-виджет + вкладка и карточка в Dashboard). Зависимость: `python3 -m pip install --user --break-system-packages salat` (офлайн-расчёт, Arch PEP 668).
+- Конфиг: `~/.config/dms/plugin_settings.json` → `prayerTimesEnhanced` (Astana 51.133333/71.433333, tz +5, calcMethod mwl, asr standard). Историч. кэши qs-shell/waybar показали, что город — Астана (Asia/Almaty).
+- В `settings.json`: barConfigs[default].rightWidgets += `prayerTimesEnhanced`; добавлены `dashTabs`/`dashCards` (иначе дефолты не включат вкладку) → `plugin_prayerTimesEnhanced`.
+- Баг плагина: первый fetch на старте уходил с дефолтным методом `egypt` (pluginData приходит позже), повторный блокировался `fetching` — кэш на час с неправильной методикой. Патч `dotfiles/patches/prayertimes-enhanced-fetch.patch` ставит refetch в очередь.
+- Проверено: бар «Fajr 01:26», Dash → Prayer Times (Fajr 06:00, Dhuhr 12:05, Maghrib 16:08, Isha 18:02) — совпадает с Aladhan MWL.
 

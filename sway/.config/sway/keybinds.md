@@ -59,14 +59,14 @@ $mod+r | enter resize mode
 
 ## Screenshot
 
-Print | fullscreen
-$mod+Shift+s | active window
-$mod+Ctrl+s | OCR selected region
+Print | fullscreen capture + annotate (Quick Capture)
+$mod+Shift+s | active window capture + annotate (Quick Capture)
+$mod+Ctrl+s | region capture + annotate (Quick Capture, O = OCR)
 
 ## Screen recording
 
-$mod+Shift+r | toggle recording (desktop audio)
-$mod+Ctrl+r | toggle recording (mic + desktop audio)
+$mod+Shift+r | start/stop screen recording (Quick Capture)
+$mod+Ctrl+r | start/stop region recording (Quick Capture)
 
 ## Media
 

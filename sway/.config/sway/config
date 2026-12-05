@@ -106,8 +106,8 @@ input type:pointer {
     bindsym --to-code $mod+Ctrl+Alt+n exec killall wlsunset
 
     # Screen recording
-    bindsym --to-code $mod+Shift+r exec ~/.config/sway/scripts/screenrecord.sh
-    bindsym --to-code $mod+Ctrl+r exec ~/.config/sway/scripts/screenrecord-mic.sh
+    bindsym --to-code $mod+Shift+r exec dms ipc call quickCapture recordToggle
+    bindsym --to-code $mod+Ctrl+r exec dms ipc call quickCapture recordToggleMode region
 
     # Drag floating windows by holding down $mod and left mouse button.
     # Resize them with right mouse button + $mod.
@@ -249,20 +249,16 @@ bindsym --to-code $mod+r mode "resize"
     bindsym --to-code --locked --no-repeat $mod+Ctrl+minus exec dms ipc call brightness decrement 5
     bindsym --to-code --locked --no-repeat $mod+Ctrl+equal exec dms ipc call brightness increment 5
 
-    # Special key to take a screenshot with grim
-
-### Screenshot shortcuts:
-
-    set $screenshot-cmd ~/.config/sway/screenshot.sh
+    # Screenshots and recording: Quick Capture plugin (annotator, OCR, video)
 
     # Print: fullscreen
-    bindsym --to-code Print exec $screenshot-cmd screen
+    bindsym --to-code Print exec dms ipc call quickCapture screenshot full edit
 
     # Win+Shift+S: active window
-    bindsym --to-code --release $mod+Shift+s exec $screenshot-cmd window
+    bindsym --to-code --release $mod+Shift+s exec dms ipc call quickCapture screenshot window edit
 
-    # Win+Ctrl+S: OCR selected region
-    bindsym --to-code --release $mod+Ctrl+s exec ~/.config/sway/scripts/ocr.sh
+    # Win+Ctrl+S: selected region (annotate, O for OCR)
+    bindsym --to-code --release $mod+Ctrl+s exec dms ipc call quickCapture screenshot region edit
 
     # window rules
     for_window [app_id="org.gnome.Characters"] floating enable

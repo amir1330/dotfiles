@@ -71,7 +71,7 @@ Optimise the images (`oxipng`, `pngquant`, or ImageMagick) before committing.
 | Music visualiser | [cava](https://github.com/karlstav/cava) | [`cava`](cava/.config/cava) |
 | Browser (+ Gruvbox theme) | [Brave](https://brave.com/) | [`brave`](brave/.config/brave-gruvbox) + [`scripts`](scripts/.scripts) (`brave`, `brave-gruvbox-launch`, `brave-gruvbox-switch`) |
 | File picker / dialogs | [xdg-desktop-portal](https://github.com/flatpak/xdg-desktop-portal) (gtk/wlr backends) | [`xdg-portal`](xdg-portal/.config/xdg-desktop-portal) |
-| Screenshots (annotate) | [swappy](https://github.com/jtheoof/swappy) | [`swappy`](swappy/.config/swappy) |
+| Screenshots / recording | Quick Capture (DMS plugin) | `~/.config/dms/plugins/quickCapture` |
 | System monitor | [btop](https://github.com/aristocratos/btop) | [`btop`](btop/.config/btop) |
 | System info | [fastfetch](https://github.com/fastfetch-cli/fastfetch) | [`fastfetch`](fastfetch/.config/fastfetch) |
 | GTK3 / GTK4 + Qt theming | Gruvbox-Dark/Light | [`gtk`](gtk/.config/gtk-3.0), [`gtk4`](gtk4/.config/gtk-4.0), [`qt`](qt/.config) |
@@ -127,8 +127,8 @@ sudo pacman -S tesseract tesseract-data-eng tesseract-data-rus
 | `$mod+Shift+q` | exit Sway (with confirmation) |
 | `$mod+s` / `$mod+w` / `$mod+x` | stacking / tabbed / split-toggle layout |
 | `$mod+r` | enter resize mode |
-| `$mod+Shift+r` | screen recording (desktop audio) |
-| `$mod+Ctrl+r` | screen recording (mic + desktop audio) |
+| `$mod+Shift+r` | start/stop screen recording (Quick Capture) |
+| `$mod+Ctrl+r` | start/stop region recording (Quick Capture) |
 | `$mod+Ctrl+Shift+n` / `$mod+Ctrl+Alt+n` | night light on / off (`wlsunset`) |
 
 ### Navigation
@@ -196,10 +196,6 @@ Agent sessions read [`~/openspec/MEMORY.md`](openspec/openspec/MEMORY.md) at sta
 | `theme-render` / `theme-apply` / `theme-check` | Render the canonical palette into `~/.local/state/gruvbox/{dark,light}`, switch the whole desktop (`dark`, `light`, `toggle`), and verify that no config uses a colour outside the palette. |
 | [`gtk-theme/build-colloid.sh`](gtk-theme/build-colloid.sh) | Builds `~/.themes/Colloid-Yellow-{Dark,Light}-Gruvbox` from Colloid with the palette patched to exact morhetz Gruvbox (no sudo needed). |
 | [`sway/scripts/workspace-nav.sh`](sway/.config/sway/scripts/workspace-nav.sh) | Smart workspace navigation. |
-| [`sway/scripts/screenrecord.sh`](sway/.config/sway/scripts/screenrecord.sh) | Screen recording (desktop audio). |
-| [`sway/scripts/screenrecord-mic.sh`](sway/.config/sway/scripts/screenrecord-mic.sh) | Screen recording with mic + desktop audio. |
-| [`sway/.config/sway/screenshot.sh`](sway/.config/sway/screenshot.sh) | Screen/window/region/freeze screenshots. |
-| [`sway/scripts/ocr.sh`](sway/.config/sway/scripts/ocr.sh) | OCR a selected screen region with Tesseract and copy the text to the clipboard (`$mod+Ctrl+s`). |
 | [`sway/scripts/nautilus-preload.sh`](sway/.config/sway/scripts/nautilus-preload.sh) | Warms Nautilus at login with no window (`--gapplication-service`) so `$mod+e` opens instantly. |
 | [`scripts/brave`](scripts/.scripts/brave), [`brave-gruvbox-launch`](scripts/.scripts/brave-gruvbox-launch), [`brave-gruvbox-switch`](scripts/.scripts/brave-gruvbox-switch) | Brave Gruvbox theme/NTP sync with the system theme (dark/light from `~/.cache/current-theme`). |
 | [`brave manifests`](brave/.config/brave-gruvbox) | Fallback theme manifests; the live manifest is rendered into `~/.local/state/gruvbox/current/brave-theme/` and copied by `brave-gruvbox-switch`. |

@@ -6,7 +6,7 @@
 # manifest and letting Brave pick it up on reload/restart.
 #
 # Source of truth for light/dark is ~/.cache/current-theme, maintained by the
-# wallpaper picker (same file that drives sway/rh-shell/kitty/GTK/btop).
+# wallpaper picker (same file that drives sway/qs-shell/kitty/GTK/btop).
 #
 # Usage: brave-gruvbox-switch [dark|light]   (default: read ~/.cache/current-theme)
 

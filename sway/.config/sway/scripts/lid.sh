@@ -4,7 +4,7 @@
 # open:  cancel pending suspend + panel back on.
 set -u
 BIN=~/.config/sway/scripts
-KBD="$HOME/.config/rh-shell/scripts/kbdtoggle.sh"
+KBD="$HOME/.config/sway/scripts/kbdtoggle.sh"
 TIMER=lid-suspend.timer
 
 case "${1:-}" in

@@ -10,13 +10,13 @@
 
 $mod+t | kitty
 $mod+q | kill focused window
-$mod+d | rh-shell app picker
-$mod+Shift+d | rh-shell run dialog
+$mod+d | app launcher (qs-shell)
+$mod+Shift+d | run a command (qs-shell)
 $mod+b | qutebrowser
 $mod+e | thunar
-$mod+z | power / session shade
-$mod+v | rh-shell clipboard history
-$mod+Shift+w | wallpaper picker
+$mod+z | control shade (qs-shell)
+$mod+v | clipboard history (qs-shell)
+$mod+Shift+w | wallpaper picker (qs-shell)
 $mod+Ctrl+Shift+n | wlsunset night mode on
 $mod+Ctrl+Alt+n | wlsunset night mode off
 $mod+Shift+c | reload sway config

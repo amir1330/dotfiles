@@ -1,3 +1,11 @@
+## 2026-12-05 — rh-shell удалён полностью, учёт в INVENTORY
+
+- Удалено: `~/projects/rh-shell` (1.7 ГБ), `~/.local/bin/rh-shell`, `~/.config/rh-shell`, юниты `rh-shell-{bar,osd,notify}`, кэши `~/.cache/rh-shell*`, `dotfiles/sway/config.bak`, скриншот. Waybar/rofi/swaync убраны раньше.
+- Перед удалением вынесено: `prayer.json` → `~/.config/qs-shell/prayer.json`; `kbdtoggle.sh` + `kbd-external-count.sh` → `~/.config/sway/scripts` (их зовут lock/lid/keyboard-guard). Намаз теперь `qs-shell/scripts/prayer.sh` (валидный JSON через jq) + пикер `PrayerCities.qml` (5695 городов, пишет конфиг).
+- `swayidle` перезапущен: старый процесс держал в argv `restart rh-shell-bar`; теперь after-resume restart qs-shell.
+- Учёт: `qs-shell/docs/INVENTORY.md` (владение/удалено/чек-лист замены), `docs/DEFECTS.md`, `docs/SPEC.md`, `scripts/smoke.sh` (headless sway + qs, клики через `swaymsg seat cursor press`, скриншоты и проверки).
+- Проверено: `pgrep rh-shell` пусто, бар и намаз работают после удаления, `~/.config/rh-shell` больше нет.
+
 ## 2026-12-05 — qs-shell: свой шелл на Quickshell вместо rh-shell
 
 - Написан заново на QML/Quickshell: `~/projects/qs-shell`, конфиг `~/.config/quickshell/rh` (symlink), юнит `qs-shell.service` (`qs -c rh`, Restart=always). `rh-shell-*` юниты выключены; откат — `systemctl --user enable --now rh-shell-bar rh-shell-osd`.

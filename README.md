@@ -31,7 +31,7 @@
 ## Screenshots
 
 <p align="center">
-  <img src="screenshots/rh-shell-light.png" alt="rh-shell: bar + control shade" width="80%">
+  <img src="screenshots/qs-shell-shade.png" alt="qs-shell: bar + control shade" width="60%">
 </p>
 
 <p align="center">
@@ -63,7 +63,7 @@ Optimise the images (`oxipng`, `pngquant`, or ImageMagick) before committing.
 | Lock screen | [Swaylock](https://github.com/swaywm/swaylock) | [`swaylock`](swaylock/.config/swaylock) |
 | Shell | Bash + Fish | [`bash`](bash), [`fish`](fish/.config/fish) |
 | Terminal | [Kitty](https://sw.kovidgoyal.net/kitty/) | [`kitty`](kitty/.config/kitty) |
-| Shell (bar, shade, OSD, notifications, clipboard, pickers) | [rh-shell](https://github.com/amir1330/rh-shell) (Rust + iced) | `~/projects/rh-shell` |
+| Shell (bar, shade, OSD, notifications, clipboard, pickers) | qs-shell (Quickshell/QML) | `~/projects/qs-shell` + `~/.config/quickshell/rh` |
 | Editor | [Neovim](https://neovim.io/) (LazyVim) | [`nvim`](nvim/.config/nvim) |
 | Prompt | [Starship](https://starship.rs/) | [`starship`](starship) |
 | File manager | [Nautilus](https://apps.gnome.org/Nautilus/) (warmed windowless at login, `$mod+e`) | [`sway`](sway/.config/sway) (`nautilus-preload.sh`) |
@@ -109,13 +109,13 @@ sudo pacman -S tesseract tesseract-data-eng tesseract-data-rus
 |---|---|
 | `$mod+t` | open terminal (Kitty) |
 | `$mod+q` | kill focused window |
-| `$mod+d` | rh-shell app picker |
-| `$mod+Shift+d` | rh-shell run dialog |
+| `$mod+d` | app launcher (qs-shell) |
+| `$mod+Shift+d` | run a command (qs-shell) |
 | `$mod+b` | Qutebrowser |
 | `$mod+e` | Nautilus file manager |
-| `$mod+z` | power / session shade |
-| `$mod+v` | rh-shell clipboard history |
-| `$mod+Shift+w` | wallpaper picker (with theme switch) |
+| `$mod+z` | control shade (qs-shell) |
+| `$mod+v` | clipboard history (qs-shell) |
+| `$mod+Shift+w` | wallpaper picker (qs-shell) |
 | `$mod+f` | toggle fullscreen |
 | `$mod+Shift+f` | toggle floating |
 | `$mod+a` | focus parent container |
@@ -193,7 +193,6 @@ Agent sessions read [`~/openspec/MEMORY.md`](openspec/openspec/MEMORY.md) at sta
 | [`sway/scripts/lock.sh`](sway/.config/sway/scripts/lock.sh) | Switches keyboard layout to `us`, then runs `swaylock`. Called from the Wlogout lock and suspend buttons. |
 | [`control`](control/.config/control) (`ctl` backend) | System-state backend for the TUI settings app: `ctl <domain> status\|menu\|action` (wifi/bt/audio/brightness/theme/display/nightlight/input/power/face). |
 | `tuictl` (`~/projects/tuictl`, бинарь `~/.local/bin/tuictl`) | Own TUI control center on OpenTUI (bun): hub + 10 экранов поверх `ctl`, `$mod+,`. |
-| `rh-shell wall` | Wallpaper picker; picks dark/light from the image brightness and calls `theme-apply`. |
 | `theme-render` / `theme-apply` / `theme-check` | Render the canonical palette into `~/.local/state/gruvbox/{dark,light}`, switch the whole desktop (`dark`, `light`, `toggle`), and verify that no config uses a colour outside the palette. |
 | [`gtk-theme/build-colloid.sh`](gtk-theme/build-colloid.sh) | Builds `~/.themes/Colloid-Yellow-{Dark,Light}-Gruvbox` from Colloid with the palette patched to exact morhetz Gruvbox (no sudo needed). |
 | [`sway/scripts/workspace-nav.sh`](sway/.config/sway/scripts/workspace-nav.sh) | Smart workspace navigation. |
@@ -202,7 +201,6 @@ Agent sessions read [`~/openspec/MEMORY.md`](openspec/openspec/MEMORY.md) at sta
 | [`sway/.config/sway/screenshot.sh`](sway/.config/sway/screenshot.sh) | Screen/window/region/freeze screenshots. |
 | [`sway/scripts/ocr.sh`](sway/.config/sway/scripts/ocr.sh) | OCR a selected screen region with Tesseract and copy the text to the clipboard (`$mod+Ctrl+s`). |
 | [`sway/scripts/nautilus-preload.sh`](sway/.config/sway/scripts/nautilus-preload.sh) | Warms Nautilus at login with no window (`--gapplication-service`) so `$mod+e` opens instantly. |
-| `~/.config/rh-shell/scripts/backlight.sh` | Steps the internal panel brightness by 2%; called from the brightness keys. The OSD follows the sysfs value. |
 | [`scripts/brave`](scripts/.scripts/brave), [`brave-gruvbox-launch`](scripts/.scripts/brave-gruvbox-launch), [`brave-gruvbox-switch`](scripts/.scripts/brave-gruvbox-switch) | Brave Gruvbox theme/NTP sync with the system theme (dark/light from `~/.cache/current-theme`). |
 | [`brave manifests`](brave/.config/brave-gruvbox) | Fallback theme manifests; the live manifest is rendered into `~/.local/state/gruvbox/current/brave-theme/` and copied by `brave-gruvbox-switch`. |
 

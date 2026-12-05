@@ -31,7 +31,7 @@ set $term kitty
 
 # Your preferred application launcher
 set $menu qs ipc -c rh call launcher toggle
-set $run ~/.local/bin/rh-shell run
+set $run qs ipc -c rh call launcher run
 set $browser qutebrowser
 set $fileexp /usr/bin/nautilus --new-window
 
@@ -279,7 +279,7 @@ bindsym --to-code $mod+r mode "resize"
     bindsym --to-code $mod+c exec ~/.local/bin/hex dictation toggle
 
 #
-# Status Bar: rh-shell (Rust, layer-shell). Waybar stays installed as fallback:
+# Status Bar: qs-shell (Quickshell, layer-shell)
 #
 exec --no-startup-id sh -c 'sleep 1; systemctl --user restart qs-shell.service'
 

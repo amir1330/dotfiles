@@ -80,15 +80,17 @@ esac }
 bl_status() { brightnessctl -d intel_backlight -m 2>/dev/null | awk -F, '{gsub(/%/,"",$4); print $4"%"}'; }
 bl_menu() { bl_status; echo "---"; echo "brighter +2%"; echo "dimmer -2%"; }
 bl_action() {
-  ~/.config/waybar/scripts/backlight.sh "${1:-}" 2>/dev/null \
-    || { brightnessctl -d intel_backlight set "${1:-up}" == up && echo +2% || echo 2%- >/dev/null; pkill -RTMIN+8 waybar 2>/dev/null; }
+  case "${1:-}" in
+    up|"brighter +2%") qs ipc -c rh call brightness up 2>/dev/null || brightnessctl -d intel_backlight set 2%+ ;;
+    down|"dimmer -2%") qs ipc -c rh call brightness down 2>/dev/null || brightnessctl -d intel_backlight set 2%- ;;
+  esac
 }
 
 # --------------------------------------------------------------- theme ---
 theme_status() { cat ~/.cache/current-theme 2>/dev/null || echo dark; }
 theme_menu() { theme_status; echo "---"; echo "toggle dark/light"; echo "pick wallpaper"; }
 theme_action() { case "${1:-}" in
-  pick) ~/.config/sway/scripts/wallpaper-picker.sh & ;;
+  pick) qs ipc -c rh call wallpaper toggle ;;
   *) ~/.scripts/theme-apply toggle ;;
 esac }
 

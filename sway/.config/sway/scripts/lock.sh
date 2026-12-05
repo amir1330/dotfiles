@@ -3,8 +3,8 @@
 # Sway's normal layout switching is restored automatically after unlock.
 
 set -euo pipefail
-KBD="$HOME/.config/rh-shell/scripts/kbdtoggle.sh"
-EXT="$HOME/.config/rh-shell/scripts/kbd-external-count.sh"
+KBD="$HOME/.config/sway/scripts/kbdtoggle.sh"
+EXT="$HOME/.config/sway/scripts/kbd-external-count.sh"
 
 # Safety: a locked screen without a keyboard cannot be unlocked. Remember the
 # user's intent, force the internal keyboard on, and restore it after unlock

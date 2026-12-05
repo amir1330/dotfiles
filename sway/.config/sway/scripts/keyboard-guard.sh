@@ -2,8 +2,8 @@
 # Safety net: never leave the laptop without a usable keyboard.
 # If the internal keyboard was disabled but no external one is present
 # (or the lid is closed), re-enable it. Works while the screen is locked too.
-KBD="$HOME/.config/rh-shell/scripts/kbdtoggle.sh"
-EXT="$HOME/.config/rh-shell/scripts/kbd-external-count.sh"
+KBD="$HOME/.config/sway/scripts/kbdtoggle.sh"
+EXT="$HOME/.config/sway/scripts/kbd-external-count.sh"
 INTERNAL="1:1:AT_Translated_Set_2_keyboard"
 
 lid_state() {

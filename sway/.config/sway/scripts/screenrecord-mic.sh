@@ -28,7 +28,6 @@ if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
     rm -f "$PIDFILE" "$STARTFILE" "$OUTFILE_FILE"
     unload_mix_modules
     notify-send "⏹ Recording saved" "$(basename "$OUTFILE")" -t 4000
-    pkill -RTMIN+11 waybar 2>/dev/null
 else
     TIMESTAMP=$(date +%Y-%m-%d_%H-%M-%S)
     OUTFILE="$OUTDIR/recording_${TIMESTAMP}.mp4"
@@ -70,5 +69,4 @@ else
     echo $! > "$PIDFILE"
     date +%s > "$STARTFILE"
     notify-send "⏺ Recording started" "$FOCUSED_OUTPUT → $(basename "$OUTFILE") (mic + desktop)" -t 3000
-    pkill -RTMIN+11 waybar 2>/dev/null
 fi

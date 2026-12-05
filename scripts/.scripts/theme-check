@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""theme-check — verify that rendered configs only use the canonical palette."""
+from __future__ import annotations
+
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+HOME = Path.home()
+PALETTE = Path(os.environ.get("GRUVBOX_PALETTE", HOME / ".config/theme/palette.json"))
+STATE = Path(os.environ.get("GRUVBOX_STATE", HOME / ".local/state/gruvbox"))
+
+data = json.loads(PALETTE.read_text())
+canon = {"#000000", "#ffffff"}
+for mode in ("dark", "light"):
+    for value in data[mode].values():
+        if isinstance(value, str) and value.startswith("#"):
+            canon.add(value.lower())
+
+extra = [
+    HOME / ".config/sway/config",
+    HOME / ".config/gtk-3.0/gtk.css",
+    HOME / ".config/kitty/kitty.conf",
+    HOME / ".config/fastfetch/config.jsonc",
+    HOME / ".config/opencode/cli.json",
+    HOME / "projects/tuictl/src/theme.ts",
+    Path("/home/amir1330/.config/mozilla/firefox/o8ux1imh.default-release/chrome/userChrome.css"),
+]
+
+# dynamic files: all rendered artefacts for the *current* mode
+files: list[Path] = []
+cur = STATE / "current"
+if cur.exists():
+    files.extend(p for p in cur.rglob("*") if p.is_file())
+files.extend(p for p in extra if p.exists())
+
+hex_re = re.compile(r"#[0-9a-fA-F]{6,8}\b")
+bad_total = 0
+for path in sorted(set(files)):
+    try:
+        text = path.read_text(errors="ignore")
+    except OSError:
+        continue
+    bad: set[str] = set()
+    for raw in hex_re.findall(text):
+        v = raw.lower()
+        if len(v) == 9:  # #AARRGGBB or #RRGGBBAA
+            v = "#" + (v[3:] if v[1:3] in ("ff", "80", "cc", "dd") else v[1:7])
+        if v not in canon:
+            bad.add(v)
+    if bad:
+        bad_total += len(bad)
+        print(f"FAIL {path.relative_to(HOME)}: {', '.join(sorted(bad))}")
+    else:
+        print(f"ok   {path.relative_to(HOME)}")
+
+print()
+if bad_total:
+    print(f"theme-check: {bad_total} off-palette colour(s)")
+    sys.exit(1)
+print("theme-check: all colours are canonical Gruvbox")

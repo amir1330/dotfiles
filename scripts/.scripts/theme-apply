@@ -59,9 +59,6 @@ printf '%s\n' "$mode" > "$HOME/.cache/current-theme"
 "$HOME/.scripts/brave-gruvbox-switch" "$mode" >/dev/null 2>&1 || true
 
 # Wire app configs to the generated files (idempotent).
-link .config/waybar/colors.css "$STATE/current/waybar.css"
-link .config/swaync/colors.css "$STATE/current/swaync.css"
-link .config/wlogout/colors.css "$STATE/current/wlogout.css"
 link .config/kitty/current-theme.conf "$STATE/current/kitty.conf"
 link .config/btop/themes/gruvbox-live.theme "$STATE/current/btop.theme"
 link .config/qt5ct/qt5ct.conf "$STATE/current/qt5ct.conf"
@@ -89,13 +86,6 @@ fi
 
 # btop: live reload
 pkill -USR2 -x btop 2>/dev/null || true
-
-# swaync: CSS is loaded at start
-if pgrep -x swaync >/dev/null; then
-  killall swaync 2>/dev/null || true
-  sleep 0.2
-  setsid swaync >/dev/null 2>&1 < /dev/null &
-fi
 
 # status bar: rh-shell follows the palette live; respawn it only if it died
 swaymsg reload 2>/dev/null || true

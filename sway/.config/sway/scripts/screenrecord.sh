@@ -12,7 +12,6 @@ if [ -f "$PIDFILE" ] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null; then
     kill "$(cat "$PIDFILE")" 2>/dev/null
     rm -f "$PIDFILE" "$STARTFILE" "$OUTFILE_FILE"
     notify-send "⏹ Recording saved" "$(basename "$OUTFILE")" -t 4000
-    pkill -RTMIN+11 waybar 2>/dev/null
 else
     TIMESTAMP=$(date +%Y-%m-%d_%H-%M-%S)
     OUTFILE="$OUTDIR/recording_${TIMESTAMP}.mp4"
@@ -41,5 +40,4 @@ else
     fi
 
     notify-send "⏺ Recording started" "$FOCUSED_OUTPUT → $(basename "$OUTFILE")" -t 3000
-    pkill -RTMIN+11 waybar 2>/dev/null
 fi

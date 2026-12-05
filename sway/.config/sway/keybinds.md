@@ -10,12 +10,12 @@
 
 $mod+t | kitty
 $mod+q | kill focused window
-$mod+d | rofi drun
-$mod+Shift+d | rofi run
+$mod+d | rh-shell app picker
+$mod+Shift+d | rh-shell run dialog
 $mod+b | qutebrowser
 $mod+e | thunar
-$mod+z | wlogout
-$mod+v | cliphist (paste history)
+$mod+z | power / session shade
+$mod+v | rh-shell clipboard history
 $mod+Shift+w | wallpaper picker
 $mod+Ctrl+Shift+n | wlsunset night mode on
 $mod+Ctrl+Alt+n | wlsunset night mode off

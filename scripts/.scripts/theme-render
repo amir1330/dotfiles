@@ -1,0 +1,575 @@
+#!/usr/bin/env python3
+"""Render every Gruvbox-themed config from one palette.
+
+Source of truth: ~/.config/theme/palette.json
+Output:          ~/.local/state/gruvbox/{dark,light}/
+
+The generated files are consumed by the real configs through the
+~/.local/state/gruvbox/current symlink, so switching dark/light never
+rewrites tracked dotfiles.
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+HOME = Path.home()
+PALETTE = Path(os.environ.get("GRUVBOX_PALETTE", HOME / ".config/theme/palette.json"))
+STATE = Path(os.environ.get("GRUVBOX_STATE", HOME / ".local/state/gruvbox"))
+
+# dark -> light mapping used only for legacy files that cannot import tokens
+DARK_TO_LIGHT = {
+    "#282828": "#fbf1c7",
+    "#1d2021": "#f2e5bc",
+    "#32302f": "#f9f5d7",
+    "#3c3836": "#ebdbb2",
+    "#504945": "#d5c4a1",
+    "#665c54": "#bdae93",
+    "#7c6f64": "#a89984",
+    "#a89984": "#7c6f64",
+    "#ebdbb2": "#3c3836",
+    "#fbf1c7": "#282828",
+    "#928374": "#928374",
+    "#cc241d": "#9d0006",
+    "#98971a": "#79740e",
+    "#d79921": "#b57614",
+    "#458588": "#076678",
+    "#b16286": "#8f3f71",
+    "#689d6a": "#427b58",
+    "#d65d0e": "#af3a03",
+    "#b8bb26": "#79740e",
+    "#fabd2f": "#b57614",
+    "#fb4934": "#9d0006",
+    "#8ec07c": "#427b58",
+    "#d3869b": "#8f3f71",
+    "#fe8019": "#af3a03",
+}
+
+
+def load() -> dict:
+    data = json.loads(PALETTE.read_text())
+    for mode in ("dark", "light"):
+        if mode not in data:
+            raise SystemExit(f"palette.json: missing {mode!r}")
+    return data
+
+
+def write(rel: str, text: str, mode_dir: Path) -> None:
+    path = mode_dir / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    if path.suffix in (".sh", ".env"):
+        path.chmod(0o644)
+
+
+def hx(value: str) -> str:
+    return value.lower()
+
+
+def on_color(c: dict, bg: str) -> str:
+    """Readable foreground for a saturated fill."""
+    dark = "#282828"
+    light = "#fbf1c7"
+    return dark if c["base"] == "#282828" else light
+
+
+def render_waybar(c: dict, mode: str) -> str:
+    return f"""/* Gruvbox {mode} — generated from ~/.config/theme/palette.json */
+@define-color bg {hx(c['chrome'])};
+@define-color fg {hx(c['fg'])};
+@define-color bg-alt {hx(c['raised'])};
+@define-color border {hx(c['border'])};
+@define-color gray {hx(c['fg_muted'])};
+@define-color gray-light {hx(c['gray'])};
+@define-color yellow {hx(c['accent'])};
+@define-color red {hx(c['red'])};
+@define-color red-dark {hx(c['red_neutral'])};
+@define-color green {hx(c['green'])};
+@define-color aqua {hx(c['aqua'])};
+@define-color blue {hx(c['blue'])};
+@define-color orange {hx(c['orange'])};
+"""
+
+
+def render_swaync(c: dict, mode: str) -> str:
+    return f"""/* Gruvbox {mode} — generated palette for swaync */
+@define-color bg {hx(c['chrome'])};
+@define-color bg-alt {hx(c['raised'])};
+@define-color fg {hx(c['fg'])};
+@define-color border {hx(c['border'])};
+@define-color gray {hx(c['fg_muted'])};
+@define-color gray-light {hx(c['gray'])};
+@define-color yellow {hx(c['accent'])};
+@define-color red {hx(c['red'])};
+@define-color red-dark {hx(c['red_neutral'])};
+@define-color green {hx(c['green'])};
+@define-color aqua {hx(c['aqua'])};
+@define-color blue {hx(c['blue'])};
+@define-color orange {hx(c['orange'])};
+"""
+
+
+def render_wlogout(c: dict, mode: str) -> str:
+    return f"""/* Gruvbox {mode} — generated palette for wlogout */
+@define-color bg {hx(c['surface'])};
+@define-color hover {hx(c['raised'])};
+@define-color fg {hx(c['fg'])};
+@define-color muted {hx(c['fg_muted'])};
+@define-color accent {hx(c['accent'])};
+@define-color border {hx(c['border'])};
+"""
+
+
+def render_rofi(c: dict, mode: str) -> str:
+    return f"""/* Gruvbox {mode} — generated from ~/.config/theme/palette.json */
+* {{
+    background:      {hx(c['chrome'])};
+    background-alt:  {hx(c['raised'])};
+    background-dark: {hx(c['chrome'])};
+    foreground:      {hx(c['fg'])};
+    selected:        {hx(c['accent_fill'])};
+    selected-fg:     {hx(c['accent_fg'])};
+    active:          {hx(c['green'])};
+    urgent:          {hx(c['red'])};
+    border:          {hx(c['border'])};
+}}
+"""
+
+
+def render_kitty(c: dict, mode: str) -> str:
+    if mode == "dark":
+        color0, color8 = c["base"], c["gray"]
+        color7, color15 = c["fg_muted"], c["fg_strong"]
+        tab_fg, tab_bg = c["accent_fg"], c["accent_fill"]
+        tab_inactive_fg, tab_inactive_bg = c["fg_muted"], c["chrome"]
+    else:
+        color0, color8 = c["base"], c["gray"]
+        color7, color15 = c["fg_muted"], c["fg_strong"]
+        tab_fg, tab_bg = c["accent_fg"], c["accent_fill"]
+        tab_inactive_fg, tab_inactive_bg = c["fg_muted"], c["raised"]
+    return f"""## name: Gruvbox {mode}
+## generated from ~/.config/theme/palette.json
+background              {hx(c['base'])}
+foreground              {hx(c['fg'])}
+
+cursor                  {hx(c['fg_strong'])}
+cursor_text_color       {hx(c['base'])}
+
+selection_foreground    {hx(c['accent_fg'])}
+selection_background    {hx(c['accent_fill'])}
+
+url_color               {hx(c['blue'])}
+
+color0                  {hx(color0)}
+color8                  {hx(color8)}
+color1                  {hx(c['red_neutral'])}
+color9                  {hx(c['red'])}
+color2                  {hx(c['green_neutral'])}
+color10                 {hx(c['green'])}
+color3                  {hx(c['yellow_neutral'])}
+color11                 {hx(c['yellow'])}
+color4                  {hx(c['blue_neutral'])}
+color12                 {hx(c['blue'])}
+color5                  {hx(c['purple_neutral'])}
+color13                 {hx(c['purple'])}
+color6                  {hx(c['aqua_neutral'])}
+color14                 {hx(c['aqua'])}
+color7                  {hx(color7)}
+color15                 {hx(color15)}
+
+active_tab_foreground   {hx(tab_fg)}
+active_tab_background   {hx(tab_bg)}
+inactive_tab_foreground {hx(tab_inactive_fg)}
+inactive_tab_background {hx(tab_inactive_bg)}
+"""
+
+
+def render_btop(c: dict, mode: str) -> str:
+    on_red = on_color(c, c["red"])
+    return f"""# Gruvbox {mode} — generated from ~/.config/theme/palette.json
+theme[main_bg]="{hx(c['base'])}"
+theme[main_fg]="{hx(c['fg'])}"
+theme[title]="{hx(c['fg_strong'])}"
+theme[hi_fg]="{hx(c['accent'])}"
+theme[selected_bg]="{hx(c['surface'])}"
+theme[selected_fg]="{hx(c['accent'])}"
+theme[inactive_fg]="{hx(c['disabled'])}"
+theme[graph_text]="{hx(c['gray'])}"
+theme[proc_misc]="{hx(c['green'])}"
+
+theme[cpu_box]="{hx(c['border'])}"
+theme[mem_box]="{hx(c['border'])}"
+theme[net_box]="{hx(c['border'])}"
+theme[proc_box]="{hx(c['border'])}"
+theme[div_line]="{hx(c['border'])}"
+
+theme[temp_start]="{hx(c['blue'])}"
+theme[temp_mid]="{hx(c['purple'])}"
+theme[temp_end]="{hx(c['red'])}"
+theme[cpu_start]="{hx(c['green'])}"
+theme[cpu_mid]="{hx(c['yellow'])}"
+theme[cpu_end]="{hx(c['red'])}"
+theme[free_start]="{hx(c['green_neutral'])}"
+theme[free_mid]=""
+theme[free_end]="{hx(c['green'])}"
+theme[cached_start]="{hx(c['blue_neutral'])}"
+theme[cached_mid]=""
+theme[cached_end]="{hx(c['blue'])}"
+theme[available_start]="{hx(c['yellow_neutral'])}"
+theme[available_mid]=""
+theme[available_end]="{hx(c['yellow'])}"
+theme[used_start]="{hx(c['red_neutral'])}"
+theme[used_mid]=""
+theme[used_end]="{hx(c['red'])}"
+theme[download_start]="{hx(c['blue_neutral'])}"
+theme[download_mid]="{hx(c['blue'])}"
+theme[download_end]="{hx(c['blue'])}"
+theme[upload_start]="{hx(c['purple_neutral'])}"
+theme[upload_mid]="{hx(c['purple'])}"
+theme[upload_end]="{hx(c['purple'])}"
+"""
+
+
+def render_qt_colors(c: dict, mode: str) -> str:
+    on_red = on_color(c, c["red"])
+    on_green = on_color(c, c["green"])
+    on_orange = on_color(c, c["orange"])
+    on_accent = c["accent_fg"]
+
+    def a(value: str) -> str:
+        return "ff" + hx(value).lstrip("#")
+
+    active = [
+        c["fg"], c["surface"], c["raised"], c["border"], c["chrome"],
+        c["base"], c["fg"], c["fg_strong"], c["fg"], c["base"], c["base"],
+        "#000000", c["accent_fill"], on_accent, c["blue"], c["purple"],
+        c["surface"], c["surface"], c["accent"], c["fg_muted"],
+    ]
+    disabled = [
+        c["disabled"], c["base"], c["border"], c["surface"], c["chrome"],
+        c["base"], c["disabled"], c["disabled"], c["disabled"], c["chrome"],
+        c["base"], "#000000", c["border"], c["fg"], c["border"], c["border"],
+        c["base"], c["disabled"], c["accent"], c["base"],
+    ]
+    inactive = list(active)
+    cols = lambda v: ", ".join(a(x) for x in v)
+    return f"""[ColorScheme]
+active_colors={cols(active)}, 80{hx(c['gray']).lstrip('#')}
+disabled_colors={cols(disabled)}, 80{hx(c['fg_muted']).lstrip('#')}
+inactive_colors={cols(inactive)}, 80{hx(c['gray']).lstrip('#')}
+"""
+
+
+def render_qt_main(c: dict, mode: str, tool: str) -> str:
+    return f"""[Appearance]
+color_scheme_path=$HOME/.local/state/gruvbox/current/qt-colors.conf
+custom_palette=true
+icon_theme={c['__icons']}
+standard_dialogs=default
+style=fusion
+
+[Fonts]
+fixed="JetBrains Mono,12,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,Regular"
+general="Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1,Regular"
+
+[Interface]
+activate_item_on_single_click=1
+buttonbox_layout=0
+double_click_interval=400
+menus_have_icons=true
+show_shortcuts_in_context_menus=true
+toolbutton_style=4
+
+[Troubleshooting]
+force_raster_widgets=1
+"""
+
+
+def render_gtk4(c: dict, mode: str) -> str:
+    on_red = on_color(c, c["red"])
+    on_green = on_color(c, c["green"])
+    on_orange = on_color(c, c["orange"])
+    shade = "rgba(0, 0, 0, 0.36)" if mode == "dark" else "rgba(60, 56, 54, 0.07)"
+    return f"""/* Gruvbox {mode} — generated libadwaita palette */
+@define-color accent_bg_color {hx(c['accent_fill'])};
+@define-color accent_fg_color {hx(c['accent_fg'])};
+@define-color accent_color {hx(c['accent'])};
+@define-color window_bg_color {hx(c['base'])};
+@define-color window_fg_color {hx(c['fg'])};
+@define-color headerbar_bg_color {hx(c['chrome'])};
+@define-color headerbar_fg_color {hx(c['fg'])};
+@define-color view_bg_color {hx(c['base'])};
+@define-color view_fg_color {hx(c['fg'])};
+@define-color card_bg_color {hx(c['surface'])};
+@define-color card_fg_color {hx(c['fg'])};
+@define-color sidebar_bg_color {hx(c['chrome'])};
+@define-color sidebar_fg_color {hx(c['fg'])};
+@define-color secondary_sidebar_bg_color {hx(c['base'])};
+@define-color secondary_sidebar_fg_color {hx(c['fg'])};
+@define-color popover_bg_color {hx(c['surface'])};
+@define-color popover_fg_color {hx(c['fg'])};
+@define-color dialog_bg_color {hx(c['raised'])};
+@define-color dialog_fg_color {hx(c['fg'])};
+@define-color thumbnail_bg_color {hx(c['raised'])};
+@define-color thumbnail_fg_color {hx(c['fg'])};
+@define-color destructive_bg_color {hx(c['red'])};
+@define-color destructive_fg_color {on_red};
+@define-color destructive_color {hx(c['red'])};
+@define-color success_bg_color {hx(c['green'])};
+@define-color success_fg_color {on_green};
+@define-color success_color {hx(c['green'])};
+@define-color warning_bg_color {hx(c['orange'])};
+@define-color warning_fg_color {on_orange};
+@define-color warning_color {hx(c['orange'])};
+@define-color error_bg_color {hx(c['red'])};
+@define-color error_fg_color {on_red};
+@define-color error_color {hx(c['red'])};
+
+@define-color headerbar_backdrop_color {hx(c['chrome'])};
+@define-color sidebar_backdrop_color {hx(c['chrome'])};
+@define-color secondary_sidebar_backdrop_color {hx(c['base'])};
+@define-color view_backdrop_color {hx(c['base'])};
+@define-color popover_backdrop_color {hx(c['surface'])};
+@define-color dialog_backdrop_color {hx(c['raised'])};
+@define-color popover_shade_color {shade};
+@define-color card_shade_color {shade};
+@define-color sidebar_shade_color {shade};
+
+* {{ border-radius: 0; }}
+
+window.background.csd, dialog.background.csd, messagedialog.csd,
+.background.csd, windowhandle, headerbar, .titlebar {{
+    border-radius: 0;
+    box-shadow: none;
+    border-color: {hx(c['surface'])};
+}}
+
+:root {{
+    --window-radius: 0;
+    --window-border-radius: 0;
+    --dialog-radius: 0;
+    --popover-radius: 0;
+    --button-radius: 0;
+    --card-radius: 0;
+}}
+
+popover.background, popover, menu, .tooltip, tooltip.background,
+dropdown popover, combobox popover {{
+    border-radius: 0;
+    border: 1px solid {hx(c['surface'])};
+    box-shadow: none;
+}}
+
+button, button.text-button, button.image-button, button.pill, button.circular,
+entry, spinbutton, dropdown button, combobox button, notebook tab,
+scrollbar slider, scale slider, check, radio, switch, switch slider, card,
+infobar, toolbar, navigation-sidebar row, placessidebar row, sidebar-pane row,
+toast, notification, alert {{
+    border-radius: 0;
+}}
+
+navigation-sidebar row:selected, placessidebar row:selected,
+sidebar row:selected, treeview.view:selected, iconview.view:selected,
+.view:selected, row:selected {{
+    border-radius: 0;
+}}
+
+scrollbar, scrollbar trough, scrollbar slider {{ border-radius: 0; }}
+"""
+
+
+def render_gtk_settings(c: dict, mode: str) -> str:
+    return f"""[Settings]
+gtk-theme-name={c['__gtk']}
+gtk-icon-theme-name={c['__icons']}
+gtk-font-name={c['__font_ui']}
+gtk-cursor-theme-name={c['__cursor']}
+gtk-xft-antialias=1
+gtk-xft-hinting=1
+gtk-xft-hintstyle=hintfull
+gtk-decoration-layout=close,minimize,maximize:menu
+gtk-application-prefer-dark-theme={1 if mode == 'dark' else 0}
+"""
+
+
+def render_sway(c: dict, mode: str) -> str:
+    return f"""# Gruvbox {mode} — generated sway border colors
+set $accent {hx(c['fg'])}
+set $red {hx(c['red'])}
+set $yellow {hx(c['accent'])}
+set $darkgray {hx(c['surface'])}
+"""
+
+
+def render_swaylock(c: dict, mode: str) -> str:
+    alpha = "cc" if mode == "dark" else "dd"
+    base = hx(c["base"]).lstrip("#")
+    return f"""SWAYLOCK_COLOR={base}{alpha}
+SWAYLOCK_INSIDE={base}
+SWAYLOCK_INSIDE_CLEAR={hx(c['accent_fill']).lstrip('#')}
+SWAYLOCK_INSIDE_VER={hx(c['blue']).lstrip('#')}
+SWAYLOCK_INSIDE_WRONG={hx(c['red']).lstrip('#')}
+SWAYLOCK_RING={hx(c['accent']).lstrip('#')}
+SWAYLOCK_RING_CLEAR={hx(c['accent']).lstrip('#')}
+SWAYLOCK_RING_VER={hx(c['blue']).lstrip('#')}
+SWAYLOCK_RING_WRONG={hx(c['red_neutral']).lstrip('#')}
+SWAYLOCK_KEY_HL={hx(c['green']).lstrip('#')}
+SWAYLOCK_BS_HL={hx(c['red']).lstrip('#')}
+SWAYLOCK_SEPARATOR={base}{alpha}
+SWAYLOCK_LINE={base}
+"""
+
+
+def render_colors_env(c: dict, mode: str) -> str:
+    return f"""# Gruvbox {mode} — sourced by helper scripts
+GRUVBOX_MODE={mode}
+GRUVBOX_BASE={hx(c['base'])}
+GRUVBOX_CHROME={hx(c['chrome'])}
+GRUVBOX_RAISED={hx(c['raised'])}
+GRUVBOX_SURFACE={hx(c['surface'])}
+GRUVBOX_BORDER={hx(c['border'])}
+GRUVBOX_FG={hx(c['fg'])}
+GRUVBOX_FG_STRONG={hx(c['fg_strong'])}
+GRUVBOX_FG_MUTED={hx(c['fg_muted'])}
+GRUVBOX_GRAY={hx(c['gray'])}
+GRUVBOX_ACCENT={hx(c['accent'])}
+GRUVBOX_ACCENT_FILL={hx(c['accent_fill'])}
+GRUVBOX_ACCENT_FG={hx(c['accent_fg'])}
+GRUVBOX_RED={hx(c['red'])}
+GRUVBOX_GREEN={hx(c['green'])}
+GRUVBOX_YELLOW={hx(c['yellow'])}
+GRUVBOX_BLUE={hx(c['blue'])}
+GRUVBOX_PURPLE={hx(c['purple'])}
+GRUVBOX_AQUA={hx(c['aqua'])}
+GRUVBOX_ORANGE={hx(c['orange'])}
+"""
+
+
+def render_brave(c: dict, mode: str) -> str:
+    def rgb(value: str) -> list[int]:
+        v = hx(value).lstrip("#")
+        return [int(v[i:i + 2], 16) for i in (0, 2, 4)]
+
+    colors = {
+        "frame": c["chrome"],
+        "frame_inactive": c["chrome"],
+        "frame_incognito": c["chrome"],
+        "frame_incognito_inactive": c["chrome"],
+        "background_tab": c["surface"] if mode == "light" else c["chrome"],
+        "toolbar": c["surface"] if mode == "dark" else c["base"],
+        "tab_text": c["accent"],
+        "tab_background_text": c["gray"],
+        "bookmark_text": c["fg"],
+        "omnibox_background": c["chrome"] if mode == "dark" else c["chrome"],
+        "omnibox_text": c["fg"],
+        "ntp_background": c["base"],
+        "ntp_text": c["fg"],
+        "ntp_link": c["accent"],
+        "ntp_header": c["surface"],
+        "ntp_section": c["surface"],
+        "ntp_section_text": c["fg"],
+        "ntp_section_link": c["accent"],
+    }
+    body = ",\n".join(f'      "{k}": {json.dumps(rgb(v))}' for k, v in colors.items())
+    return f"""{{
+  "manifest_version": 3,
+  "version": "1.0",
+  "name": "Gruvbox {mode.capitalize()}",
+  "description": "Generated Gruvbox {mode} theme.",
+  "theme": {{
+    "colors": {{
+{body}
+    }}
+  }}
+}}
+"""
+
+
+def render_starship(c: dict, mode: str) -> str:
+    src = HOME / ".config/starship.toml"
+    if not src.exists():
+        return ""
+    text = src.read_text()
+    palette = {"dark": c, "light": c}[mode]
+    # Replace only the declared palette variables + literal accent usages.
+    def sub_line(line: str) -> str:
+        m = re.match(r"(color_[a-z0-9]+\s*=\s*)'(#[0-9a-fA-F]{6})'", line)
+        if not m:
+            return line
+        old = m.group(2).lower()
+        if mode == "light":
+            old = DARK_TO_LIGHT.get(old, old)
+        return f"{m.group(1)}'{old}'"
+
+    out = []
+    for line in text.splitlines():
+        if line.strip().startswith(("color_fg0", "color_bg1", "color_bg3", "color_blue",
+                                    "color_aqua", "color_green", "color_orange",
+                                    "color_purple", "color_red", "color_yellow")):
+            old = re.search(r"'(#[0-9a-fA-F]{6})'", line)
+            if old:
+                val = old.group(1).lower()
+                if mode == "light":
+                    val = DARK_TO_LIGHT.get(val, val)
+                line = re.sub(r"'#[0-9a-fA-F]{6}'", f"'{val}'", line)
+        if mode == "light":
+            line = line.replace("#83a598", c["blue"])
+        out.append(line)
+    return "\n".join(out) + "\n"
+
+
+def render_fastfetch(c: dict, mode: str) -> str:
+    src = HOME / ".config/fastfetch/config.jsonc"
+    if not src.exists():
+        return ""
+    text = src.read_text()
+    if mode == "light":
+        text = re.sub(
+            r"#[0-9a-fA-F]{6}",
+            lambda m: DARK_TO_LIGHT.get(m.group(0).lower(), m.group(0)),
+            text,
+        )
+    return text
+
+
+def main() -> int:
+    data = load()
+    meta = data.get("meta", {})
+    for mode in ("dark", "light"):
+        c = dict(data[mode])
+        c["__gtk"] = meta.get("gtk_dark" if mode == "dark" else "gtk_light", "Gruvbox-Dark")
+        c["__icons"] = meta.get("icons_dark" if mode == "dark" else "icons_light", "Papirus-Dark")
+        c["__cursor"] = meta.get("cursor", "Bibata-Modern-Ice")
+        c["__font_ui"] = meta.get("font_ui", "Noto Sans 10")
+        out = STATE / mode
+        if out.exists():
+            shutil.rmtree(out)
+        out.mkdir(parents=True)
+        write("kitty.conf", render_kitty(c, mode), out)
+        write("btop.theme", render_btop(c, mode), out)
+        write("qt-colors.conf", render_qt_colors(c, mode), out)
+        write("qt5ct.conf", render_qt_main(c, mode, "qt5ct"), out)
+        write("qt6ct.conf", render_qt_main(c, mode, "qt6ct"), out)
+        write("gtk-4.0.css", render_gtk4(c, mode), out)
+        write("gtk-settings.ini", render_gtk_settings(c, mode), out)
+        write("sway-colors", render_sway(c, mode), out)
+        write("swaylock.env", render_swaylock(c, mode), out)
+        write("colors.env", render_colors_env(c, mode), out)
+        (out / "brave-theme").mkdir(exist_ok=True)
+        write("brave-theme/manifest.json", render_brave(c, mode), out)
+        starship = render_starship(c, mode)
+        if starship:
+            write("starship.toml", starship, out)
+        fastfetch = render_fastfetch(c, mode)
+        if fastfetch:
+            write("fastfetch.jsonc", fastfetch, out)
+    print(f"rendered {STATE}/dark and {STATE}/light")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

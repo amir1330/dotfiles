@@ -22,7 +22,7 @@
 | Feature | Description |
 |---|---|
 | **Tiling WM** | Sway with smart gaps, pixel borders, and touchpad gestures. |
-| **Theme engine** | Gruvbox everywhere. Switch dark/light from a wallpaper picker and the theme propagates across Sway, Waybar, Rofi, Wlogout, SwayNC, Kitty, GTK (including libadwaita/Nautilus), btop, and Brave. |
+| **Theme engine** | One canonical Gruvbox palette (morhetz, dark + light) for everything. `theme-apply dark\|light` re-renders every app config from `~/.config/theme/palette.json`; GTK uses a patched exact-Gruvbox Colloid build. |
 | **Keyboard-driven** | Vim-style navigation, workspace switching, and a full screenshot/media keybind set. |
 | **Helper scripts** | Wallpaper picker, workspace navigator, network frontend, screenshot tools, prayer times, and more. |
 | **Self-auditing** | `setup-health`, `setup-inventory`, and `setup-config-coverage` keep the install honest. |
@@ -31,15 +31,11 @@
 ## Screenshots
 
 <p align="center">
-  <img src="screenshots/rofi.png" alt="Rofi launcher" width="45%">
-  &nbsp;
-  <img src="screenshots/waybar.png" alt="Waybar" width="45%">
+  <img src="screenshots/rh-shell-light.png" alt="rh-shell: bar + control shade" width="80%">
 </p>
 
 <p align="center">
   <img src="screenshots/kitty.png" alt="Kitty terminal" width="45%">
-  &nbsp;
-  <img src="screenshots/wlogout.png" alt="Wlogout menu" width="45%">
 </p>
 
 <details>
@@ -53,10 +49,7 @@ Run the helper script on your live Sway session:
 
 It will write:
 - `screenshots/desktop.png` - clean desktop
-- `screenshots/rofi.png` - launcher
-- `screenshots/waybar.png` - status bar
 - `screenshots/kitty.png` - terminal with a fetch command
-- `screenshots/wlogout.png` - logout menu
 
 Optimise the images (`oxipng`, `pngquant`, or ImageMagick) before committing.
 
@@ -68,12 +61,9 @@ Optimise the images (`oxipng`, `pngquant`, or ImageMagick) before committing.
 |---|---|---|
 | WM | [Sway](https://swaywm.org/) | [`sway`](sway/.config/sway) |
 | Lock screen | [Swaylock](https://github.com/swaywm/swaylock) | [`swaylock`](swaylock/.config/swaylock) |
-| Logout menu | [Wlogout](https://github.com/ArtsyMacaw/wlogout) | [`wlogout`](wlogout/.config/wlogout) |
 | Shell | Bash + Fish | [`bash`](bash), [`fish`](fish/.config/fish) |
 | Terminal | [Kitty](https://sw.kovidgoyal.net/kitty/) | [`kitty`](kitty/.config/kitty) |
-| Launcher | [Rofi](https://github.com/lbonn/rofi) (Wayland fork) | [`rofi`](rofi/.config/rofi) |
-| Bar | [Waybar](https://github.com/Alexays/Waybar) | [`waybar`](waybar/.config/waybar) |
-| Notifications | [SwayNC](https://github.com/ErikReider/SwayNotificationCenter) | [`swaync`](swaync/.config/swaync) |
+| Shell (bar, shade, OSD, notifications, clipboard, pickers) | [rh-shell](https://github.com/amir1330/rh-shell) (Rust + iced) | `~/projects/rh-shell` |
 | Editor | [Neovim](https://neovim.io/) (LazyVim) | [`nvim`](nvim/.config/nvim) |
 | Prompt | [Starship](https://starship.rs/) | [`starship`](starship) |
 | File manager | [Nautilus](https://apps.gnome.org/Nautilus/) (warmed windowless at login, `$mod+e`) | [`sway`](sway/.config/sway) (`nautilus-preload.sh`) |
@@ -95,7 +85,7 @@ Optimise the images (`oxipng`, `pngquant`, or ImageMagick) before committing.
 ```sh
 git clone https://github.com/amir1330/dotfiles ~/dotfiles
 cd ~/dotfiles
-stow -t ~ bash fish git starship scripts sway kitty rofi waybar swaync swaylock wlogout btop cava fastfetch gtk gtk4 qt mpd swappy xdg-portal libinput brave nvim opencode openspec pickfm agents
+stow -t ~ bash fish git starship scripts theme sway kitty swaylock btop cava fastfetch gtk gtk4 qt mpd swappy xdg-portal libinput brave nvim opencode openspec pickfm agents control
 ```
 
 > You will need [GNU Stow](https://www.gnu.org/software/stow/) installed. After stowing, log out and back into Sway.
@@ -119,12 +109,12 @@ sudo pacman -S tesseract tesseract-data-eng tesseract-data-rus
 |---|---|
 | `$mod+t` | open terminal (Kitty) |
 | `$mod+q` | kill focused window |
-| `$mod+d` | Rofi drun launcher |
-| `$mod+Shift+d` | Rofi run dialog |
+| `$mod+d` | rh-shell app picker |
+| `$mod+Shift+d` | rh-shell run dialog |
 | `$mod+b` | Qutebrowser |
 | `$mod+e` | Nautilus file manager |
-| `$mod+z` | Wlogout menu |
-| `$mod+v` | cliphist selector |
+| `$mod+z` | power / session shade |
+| `$mod+v` | rh-shell clipboard history |
 | `$mod+Shift+w` | wallpaper picker (with theme switch) |
 | `$mod+f` | toggle fullscreen |
 | `$mod+Shift+f` | toggle floating |
@@ -133,6 +123,7 @@ sudo pacman -S tesseract tesseract-data-eng tesseract-data-rus
 | `$mod+minus` / `$mod+Shift+minus` | scratchpad show / move |
 | `$mod+Shift+c` | reload Sway config |
 | `$mod+/` | show keybind cheatsheet |
+| `$mod+,` | TUI control center (`tuictl`: wifi/bt/audio/theme/power) |
 | `$mod+Shift+q` | exit Sway (with confirmation) |
 | `$mod+s` / `$mod+w` / `$mod+x` | stacking / tabbed / split-toggle layout |
 | `$mod+r` | enter resize mode |
@@ -200,20 +191,33 @@ Agent sessions read [`~/openspec/MEMORY.md`](openspec/openspec/MEMORY.md) at sta
 | Script | What it does |
 |---|---|
 | [`sway/scripts/lock.sh`](sway/.config/sway/scripts/lock.sh) | Switches keyboard layout to `us`, then runs `swaylock`. Called from the Wlogout lock and suspend buttons. |
-| [`sway/scripts/wallpaper-picker.sh`](sway/.config/sway/scripts/wallpaper-picker.sh) | Rofi wallpaper picker with full theme switch across the desktop (Sway, Waybar, Kitty, GTK3/GTK4 incl. Nautilus, btop, Brave). Restarts file managers so they pick up the new theme. |
+| [`control`](control/.config/control) (`ctl` backend) | System-state backend for the TUI settings app: `ctl <domain> status\|menu\|action` (wifi/bt/audio/brightness/theme/display/nightlight/input/power/face). |
+| `tuictl` (`~/projects/tuictl`, бинарь `~/.local/bin/tuictl`) | Own TUI control center on OpenTUI (bun): hub + 10 экранов поверх `ctl`, `$mod+,`. |
+| `rh-shell wall` | Wallpaper picker; picks dark/light from the image brightness and calls `theme-apply`. |
+| `theme-render` / `theme-apply` / `theme-check` | Render the canonical palette into `~/.local/state/gruvbox/{dark,light}`, switch the whole desktop (`dark`, `light`, `toggle`), and verify that no config uses a colour outside the palette. |
+| [`gtk-theme/build-colloid.sh`](gtk-theme/build-colloid.sh) | Builds `~/.themes/Colloid-Yellow-{Dark,Light}-Gruvbox` from Colloid with the palette patched to exact morhetz Gruvbox (no sudo needed). |
 | [`sway/scripts/workspace-nav.sh`](sway/.config/sway/scripts/workspace-nav.sh) | Smart workspace navigation. |
 | [`sway/scripts/screenrecord.sh`](sway/.config/sway/scripts/screenrecord.sh) | Screen recording (desktop audio). |
 | [`sway/scripts/screenrecord-mic.sh`](sway/.config/sway/scripts/screenrecord-mic.sh) | Screen recording with mic + desktop audio. |
 | [`sway/.config/sway/screenshot.sh`](sway/.config/sway/screenshot.sh) | Screen/window/region/freeze screenshots. |
 | [`sway/scripts/ocr.sh`](sway/.config/sway/scripts/ocr.sh) | OCR a selected screen region with Tesseract and copy the text to the clipboard (`$mod+Ctrl+s`). |
 | [`sway/scripts/nautilus-preload.sh`](sway/.config/sway/scripts/nautilus-preload.sh) | Warms Nautilus at login with no window (`--gapplication-service`) so `$mod+e` opens instantly. |
-| [`waybar/scripts/backlight.sh`](waybar/.config/waybar/scripts/backlight.sh) | Steps screen brightness by 2% and pushes an instant Waybar refresh (`custom/backlight` module, signal 8). Called from brightness keys and Waybar scroll. |
+| `~/.config/rh-shell/scripts/backlight.sh` | Steps the internal panel brightness by 2%; called from the brightness keys. The OSD follows the sysfs value. |
 | [`scripts/brave`](scripts/.scripts/brave), [`brave-gruvbox-launch`](scripts/.scripts/brave-gruvbox-launch), [`brave-gruvbox-switch`](scripts/.scripts/brave-gruvbox-switch) | Brave Gruvbox theme/NTP sync with the system theme (dark/light from `~/.cache/current-theme`). |
-| [`brave manifests`](brave/.config/brave-gruvbox) | Static Brave theme extensions (`manifest-dark.json` / `manifest-light.json`) swapped by `brave-gruvbox-switch`. |
+| [`brave manifests`](brave/.config/brave-gruvbox) | Fallback theme manifests; the live manifest is rendered into `~/.local/state/gruvbox/current/brave-theme/` and copied by `brave-gruvbox-switch`. |
 
 ## Theme
 
-Gruvbox throughout. Dark/light mode switching is handled by the wallpaper picker and propagated across Sway, Waybar, Rofi, Wlogout, SwayNC, Kitty, GTK (including libadwaita/Nautilus named colors), and btop. Brave follows too via `brave-gruvbox-switch` (theme manifest + New-Tab background), applied on next Brave restart. Nautilus unfocused (backdrop) colors are pinned so windows don't shift color when losing focus.
+One palette for the whole desktop: **morhetz Gruvbox**, dark and light, no Material/Contrast variants.
+
+- Source of truth: [`theme/.config/theme/palette.json`](theme/.config/theme/palette.json) (roles: base/chrome/raised/surface/border/fg/accent/semantic colours).
+- `theme-render` writes every app artefact to `~/.local/state/gruvbox/{dark,light}`; configs import or symlink through `~/.local/state/gruvbox/current`, so switching never rewrites tracked dotfiles.
+- `theme-apply dark|light|toggle` flips the state, reloads Waybar/SwayNC/Sway, live-repaints Kitty, updates GTK/Qt/icons, and notifies about apps that need a restart (browsers, Rider).
+- `$mod+Shift+w` (wallpaper picker) and the TUI control center both call `theme-apply`; the theme follows the wallpaper brightness.
+- GTK3/GTK4: `~/.themes/Colloid-Yellow-Dark-Gruvbox` / `Colloid-Yellow-Light-Gruvbox`, built by [`gtk-theme/build-colloid.sh`](gtk-theme/build-colloid.sh) with the exact palette. libadwaita named colours are rendered from the same tokens.
+- Qt: generated `qt5ct`/`qt6ct` dark and light colour schemes; Kvantum/Catppuccin leftovers are no longer referenced.
+- `theme-check` audits every rendered file (and the configs that still carry literals) against the palette; it must print `all colours are canonical Gruvbox`.
+- First install: `stow -t ~ theme` then `~/.scripts/theme-apply dark`.
 
 ## Lock screen layout fix
 

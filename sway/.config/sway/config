@@ -3,12 +3,10 @@ exec dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DE
 exec --no-startup-id /usr/lib/xdg-desktop-portal-gnome
 exec --no-startup-id /usr/lib/xdg-desktop-portal -r
 exec libinput-gestures -c .config/libinput-gestures/sway.conf
-exec wl-paste --type text --watch cliphist store
-exec wl-paste --type image --watch cliphist store
+exec wl-paste --type text --watch ~/.local/bin/rh-shell clip-store
 exec /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
 exec --no-startup-id blueman-applet
 exec --no-startup-id udiskie
-exec --no-startup-id wayvnc 127.0.0.1 5900
 # Preload Nautilus so Win+E opens instantly (~0.2s warm vs ~2.2s cold).
 # Hidden to scratchpad at login — daemon stays resident, no visible window.
 exec --no-startup-id ~/.config/sway/scripts/nautilus-preload.sh
@@ -34,7 +32,6 @@ set $term kitty
 
 # Your preferred application launcher
 set $menu ~/.local/bin/rh-shell apps
-set $file rofi -show filebrowser | swaymsg
 set $run ~/.local/bin/rh-shell run
 set $browser qutebrowser
 set $fileexp /usr/bin/nautilus --new-window
@@ -42,7 +39,7 @@ set $fileexp /usr/bin/nautilus --new-window
 default_border pixel 4
 default_floating_border pixel 4
 ### Output configuration
-output * bg /home/amir1330/Wallpapers/wallpaper_3.png fill
+output * bg /home/amir1330/Wallpapers/wallpaper_2.png fill
 output eDP-1 max_render_time 1
 
 client.focused          $yellow $accent $darkgray $yellow $yellow
@@ -96,11 +93,11 @@ input type:pointer {
     bindsym --to-code $mod+b exec $browser
     # Start fileexplorer
     bindsym --to-code $mod+e exec $fileexp
-    # Start wlogout
-    bindsym --to-code $mod+z exec wlogout
+    # Power / session menu (the control shade has the power row)
+    bindsym --to-code $mod+z exec ~/.local/bin/rh-shell panel control
 
-    #open cliphist in rofi dmenu
-    bindsym --to-code $mod+v exec cliphist list | rofi -dmenu | cliphist decode | wl-copy
+    # Clipboard history
+    bindsym --to-code $mod+v exec ~/.local/bin/rh-shell clip
 
     # Wallpaper picker
     bindsym --to-code $mod+Shift+w exec ~/.local/bin/rh-shell wall
@@ -248,10 +245,10 @@ bindsym --to-code $mod+r mode "resize"
     bindsym --to-code XF86AudioNext exec playerctl next
     bindsym --to-code XF86AudioPrev exec playerctl previous
     # Special keys to adjust brightness via brightnessctl
-    bindsym --to-code --locked --no-repeat XF86MonBrightnessDown exec ~/.config/waybar/scripts/backlight.sh down
-    bindsym --to-code --locked --no-repeat XF86MonBrightnessUp exec ~/.config/waybar/scripts/backlight.sh up
-    bindsym --to-code --locked --no-repeat $mod+Ctrl+minus exec ~/.config/waybar/scripts/backlight.sh down
-    bindsym --to-code --locked --no-repeat $mod+Ctrl+equal exec ~/.config/waybar/scripts/backlight.sh up
+    bindsym --to-code --locked --no-repeat XF86MonBrightnessDown exec ~/.config/rh-shell/scripts/backlight.sh down
+    bindsym --to-code --locked --no-repeat XF86MonBrightnessUp exec ~/.config/rh-shell/scripts/backlight.sh up
+    bindsym --to-code --locked --no-repeat $mod+Ctrl+minus exec ~/.config/rh-shell/scripts/backlight.sh down
+    bindsym --to-code --locked --no-repeat $mod+Ctrl+equal exec ~/.config/rh-shell/scripts/backlight.sh up
 
     # Special key to take a screenshot with grim
 
@@ -284,7 +281,6 @@ bindsym --to-code $mod+r mode "resize"
 
 #
 # Status Bar: rh-shell (Rust, layer-shell). Waybar stays installed as fallback:
-# swap the line below for `bar swaybar_command waybar`.
 #
 exec --no-startup-id sh -c 'sleep 1; systemctl --user restart rh-shell-bar.service rh-shell-osd.service'
 

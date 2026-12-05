@@ -26,16 +26,12 @@ declare -A PKG_PURPOSE=(
   [opencode]="opencode CLI config"
   [openspec]="openspec CLI config"
   [qt]="Qt5/Qt6 theme settings"
-  [rofi]="rofi launcher"
   [scripts]="helper scripts on PATH via ~/.scripts"
   [starship]="starship prompt"
   [swappy]="screenshot annotation"
   [sway]="Sway WM config"
   [swaylock]="sway lockscreen"
-  [swaync]="notification daemon"
   [Thunar]="Thunar file manager"
-  [waybar]="Waybar status bar"
-  [wlogout]="logout menu"
 )
 
 tc() {

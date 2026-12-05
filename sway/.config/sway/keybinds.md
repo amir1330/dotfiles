@@ -59,9 +59,9 @@ $mod+r | enter resize mode
 
 ## Screenshot
 
-Print | fullscreen capture + annotate (Quick Capture)
-$mod+Shift+s | active window capture + annotate (Quick Capture)
-$mod+Ctrl+s | region capture + annotate (Quick Capture, O = OCR)
+Print | fullscreen capture + annotate
+$mod+Shift+s | active window capture + annotate
+$mod+Ctrl+s | region capture + annotate (O = OCR)
 
 ## Screen recording
 

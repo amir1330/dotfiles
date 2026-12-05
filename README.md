@@ -71,7 +71,8 @@ Optimise the images (`oxipng`, `pngquant`, or ImageMagick) before committing.
 | Music visualiser | [cava](https://github.com/karlstav/cava) | [`cava`](cava/.config/cava) |
 | Browser (+ Gruvbox theme) | [Brave](https://brave.com/) | [`brave`](brave/.config/brave-gruvbox) + [`scripts`](scripts/.scripts) (`brave`, `brave-gruvbox-launch`, `brave-gruvbox-switch`) |
 | File picker / dialogs | [xdg-desktop-portal](https://github.com/flatpak/xdg-desktop-portal) (gtk/wlr backends) | [`xdg-portal`](xdg-portal/.config/xdg-desktop-portal) |
-| Screenshots / recording | Quick Capture (DMS plugin) | `~/.config/dms/plugins/quickCapture` |
+| Screenshots | grim/slurp → Quick Capture annotator | [`sway/scripts/qc-shot.sh`](sway/.config/sway/scripts/qc-shot.sh) |
+| Recording | Quick Capture (DMS plugin) | `~/.config/dms/plugins/quickCapture` |
 | System monitor | [btop](https://github.com/aristocratos/btop) | [`btop`](btop/.config/btop) |
 | System info | [fastfetch](https://github.com/fastfetch-cli/fastfetch) | [`fastfetch`](fastfetch/.config/fastfetch) |
 | GTK3 / GTK4 + Qt theming | Gruvbox-Dark/Light | [`gtk`](gtk/.config/gtk-3.0), [`gtk4`](gtk4/.config/gtk-4.0), [`qt`](qt/.config) |

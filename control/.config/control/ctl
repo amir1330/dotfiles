@@ -81,8 +81,8 @@ bl_status() { brightnessctl -d intel_backlight -m 2>/dev/null | awk -F, '{gsub(/
 bl_menu() { bl_status; echo "---"; echo "brighter +2%"; echo "dimmer -2%"; }
 bl_action() {
   case "${1:-}" in
-    up|"brighter +2%") qs ipc -c rh call brightness up 2>/dev/null || brightnessctl -d intel_backlight set 2%+ ;;
-    down|"dimmer -2%") qs ipc -c rh call brightness down 2>/dev/null || brightnessctl -d intel_backlight set 2%- ;;
+    up|"brighter +2%") dms ipc call brightness increment 5 2>/dev/null || brightnessctl -d intel_backlight set 2%+ ;;
+    down|"dimmer -2%") dms ipc call brightness decrement 5 2>/dev/null || brightnessctl -d intel_backlight set 2%- ;;
   esac
 }
 
@@ -90,7 +90,7 @@ bl_action() {
 theme_status() { cat ~/.cache/current-theme 2>/dev/null || echo dark; }
 theme_menu() { theme_status; echo "---"; echo "toggle dark/light"; echo "pick wallpaper"; }
 theme_action() { case "${1:-}" in
-  pick) qs ipc -c rh call wallpaper toggle ;;
+  pick) dms ipc call dash toggle wallpaper ;;
   *) ~/.scripts/theme-apply toggle ;;
 esac }
 

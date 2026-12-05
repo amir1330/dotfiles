@@ -10,13 +10,13 @@
 
 $mod+t | kitty
 $mod+q | kill focused window
-$mod+d | app launcher (qs-shell)
-$mod+Shift+d | run a command (qs-shell)
+$mod+d | app launcher (dms)
+$mod+Shift+d | spotlight bar (dms)
 $mod+b | qutebrowser
 $mod+e | thunar
-$mod+z | control shade (qs-shell)
-$mod+v | clipboard history (qs-shell)
-$mod+Shift+w | wallpaper picker (qs-shell)
+$mod+z | control center (dms)
+$mod+v | clipboard history (dms)
+$mod+Shift+w | wallpaper & colors (dms)
 $mod+Ctrl+Shift+n | wlsunset night mode on
 $mod+Ctrl+Alt+n | wlsunset night mode off
 $mod+Shift+c | reload sway config

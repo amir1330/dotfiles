@@ -31,7 +31,7 @@
 ## Screenshots
 
 <p align="center">
-  <img src="screenshots/qs-shell-shade.png" alt="qs-shell: bar + control shade" width="60%">
+  <img src="screenshots/dms-control-center.png" alt="Dux Modular Shell: bar + control center" width="60%">
 </p>
 
 <p align="center">

@@ -87,9 +87,9 @@ fi
 # btop: live reload
 pkill -USR2 -x btop 2>/dev/null || true
 
-# status bar: qs-shell reads colors.env live; start the unit only if it died
-if ! pgrep -f 'qs -c rh' >/dev/null; then
-  systemctl --user start qs-shell.service 2>/dev/null || true
+# status bar: dms follows the system theme; start the unit only if it died
+if ! pgrep -f 'dms run' >/dev/null; then
+  systemctl --user start dms.service 2>/dev/null || true
 fi
 
 # file managers repaint from gtk.css at start

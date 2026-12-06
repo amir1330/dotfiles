@@ -1,6 +1,6 @@
-## 2026-12-06 — убрано перелистывание воркспейсов
+## 2026-12-06 — свайп воркспейсов без слайда; Hex HUD
 
-- Из `hyprland.lua` убраны `hl.gesture` (3/4 пальца) — свайп больше не листает воркспейсы.
-- Убиты оставшиеся от sway процессы `libinput-gestures` (демон переживал logout) и старый `swaybg` (с Dec 4). На Hyprland фон — hyprpaper, жесты — только Hyprland.
-- Композиторные анимации по-прежнему `animations.enabled=false`; переключение воркспейсов по клавишам мгновенное.
+- Свайп снова включён, но через `hl.gesture` с lua-функциями (`action = ws_next/ws_prev`, `hl.dsp.focus({workspace="e+1"})`), а не `action="workspace"` — нет 1:1 перетаскивания, переключение по завершении жеста. 3 и 4 пальца, left/right.
+- Hex: overlay пропал из-за зависшего `hex.service` («rune: still quitting 888000 ms...») после смены сессии; HUD был layer `hex-hud`. Рестарт сервиса починил, HUD виден (проверено `hyprctl layers` + скрин). Добавил `systemctl --user restart hex.service` в hyprland.start.
+- Если lua-action жест не сработает (Hyprland может игнорировать function-action), fallback — libinput-gestures с `hyprctl dispatch workspace`.
 

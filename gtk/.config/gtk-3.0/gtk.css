@@ -165,3 +165,6 @@ filechooser dialog .dialog-action-area {
     border: none;
     box-shadow: none;
 }
+
+/* DMS matugen palette (regenerated on theme change) */
+@import url("dank-colors.css");

@@ -100,6 +100,7 @@ input type:pointer {
 
     # Wallpaper picker
     bindsym --to-code $mod+Shift+w exec dms ipc call dash toggle wallpaper
+    bindsym --to-code $mod+n exec dms ipc call dash toggle overview
     # night mode
     bindsym --to-code $mod+Ctrl+Shift+n exec wlsunset -T 5000
     # disable nightmode

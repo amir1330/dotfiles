@@ -1,0 +1,17 @@
+--- a/Widgets/DPopoutHost.qml	2026-11-08 20:44:00.000000000 +0500
++++ b/Widgets/DPopoutHost.qml	2026-12-06 13:48:35.631014580 +0500
+@@ -1672,6 +1672,14 @@
+         Item {
+             id: contentContainer
+             clip: root.morphTravelEnabled
++            // Escape closes the popout even when the content handles keys
++            // (the dash marks contentHandlesKeys, which disabled focusHelper).
++            Keys.onPressed: event => {
++                if (event.key === Qt.Key_Escape) {
++                    root.close();
++                    event.accepted = true;
++                }
++            }
+             x: (root.morphTravelEnabled ? Theme.snap(root.pubBodyX, root.dpr) : root.renderedAlignedX) - root._surfaceOriginX
+             y: (root.morphTravelEnabled ? Theme.snap(root.pubBodyY, root.dpr) : root.renderedAlignedY) - root._surfaceOriginY
+             width: root.morphTravelEnabled ? Theme.snap(root.pubBodyW, root.dpr) : root.renderedAlignedWidth

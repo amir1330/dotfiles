@@ -17,6 +17,7 @@ $mod+e | thunar
 $mod+z | control center (dms)
 $mod+v | clipboard history (dms)
 $mod+Shift+w | wallpaper & colors (dms)
+$mod+n | Dank Dash overview (dms)
 $mod+Ctrl+Shift+n | wlsunset night mode on
 $mod+Ctrl+Alt+n | wlsunset night mode off
 $mod+Shift+c | reload sway config

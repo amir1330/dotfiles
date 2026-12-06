@@ -11,3 +11,6 @@ node_modules
 setup-inventory.md
 setup-config-coverage.md
 .local/share/setup-config-coverage.md
+nvim/.config/nvim/colors/
+nvim/.config/nvim/lua/lualine/themes/
+nvim/.config/nvim/lazy-lock.json

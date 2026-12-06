@@ -28,8 +28,7 @@ dpms() { hyprctl dispatch "hl.dsp.dpms(\"$1\")" >/dev/null 2>&1 || true; }
 stop_timer() { systemctl --user stop "$TIMER.timer" "$TIMER.service" 2>/dev/null || true; }
 
 lock_now() {
-    loginctl lock-session 2>/dev/null || true
-    "$HOME/.scripts/lock-face.sh"
+    dms ipc call lock lock >/dev/null 2>&1 || loginctl lock-session 2>/dev/null || true
 }
 
 close_lid() {

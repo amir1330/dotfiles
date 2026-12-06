@@ -1,0 +1,5 @@
+#%PAM-1.0
+# Howdy-only PAM stack used by the Face Unlock (Howdy) DMS plugin.
+auth     optional  pam_exec.so /usr/bin/linux-enable-ir-emitter run --config /home/amir1330/.config/linux-enable-ir-emitter.toml
+auth     required  /usr/lib/security/pam_howdy.so
+account  required  pam_permit.so

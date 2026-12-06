@@ -91,7 +91,7 @@ hl.bind(mod .. " + slash", hl.dsp.exec_cmd("dms ipc call keybinds toggle hyprlan
 hl.bind(mod .. " + C", hl.dsp.exec_cmd("~/.local/bin/hex dictation toggle"))
 
 -- lock / session -------------------------------------------------------
-hl.bind(mod .. " + ALT + L", hl.dsp.exec_cmd("~/.scripts/lock-face.sh"), { locked = true })
+hl.bind(mod .. " + ALT + L", hl.dsp.exec_cmd("dms ipc call lock lock"), { locked = true })
 hl.bind(mod .. " + SHIFT + C", function()
     hl.reload_config()
 end)

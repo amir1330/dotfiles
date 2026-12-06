@@ -1,6 +1,6 @@
-## 2026-12-06 — Hyprland: анимации выключены полностью
+## 2026-12-06 — убрано перелистывание воркспейсов
 
-- Композитор: `animations.enabled=false`, glow/wobble/snap/blur/shadow off, `render:ctm_animation=0` (fade при CTM). Конфиг `~/.config/hypr/hyprland.lua`.
-- DMS (он и есть видимая анимация): `animationDuration/popoutAnimationDuration/modalAnimationDuration/notificationAnimationDuration = 0`, `reduceMotion=true`, `motionEffect=0`, ripple/spring off.
-- Мой шелл не видит `HYPRLAND_INSTANCE_SIGNATURE`; для hyprctl задавать `XDG_RUNTIME_DIR=/run/user/1000` + sig из `/run/user/1000/hypr/`.
+- Из `hyprland.lua` убраны `hl.gesture` (3/4 пальца) — свайп больше не листает воркспейсы.
+- Убиты оставшиеся от sway процессы `libinput-gestures` (демон переживал logout) и старый `swaybg` (с Dec 4). На Hyprland фон — hyprpaper, жесты — только Hyprland.
+- Композиторные анимации по-прежнему `animations.enabled=false`; переключение воркспейсов по клавишам мгновенное.
 

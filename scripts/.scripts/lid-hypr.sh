@@ -29,13 +29,7 @@ stop_timer() { systemctl --user stop "$TIMER.timer" "$TIMER.service" 2>/dev/null
 
 lock_now() {
     loginctl lock-session 2>/dev/null || true
-    if ! pgrep -x hyprlock >/dev/null 2>&1; then
-        setsid hyprlock >/dev/null 2>&1 &
-    fi
-    for _ in $(seq 1 30); do
-        pgrep -x hyprlock >/dev/null 2>&1 && break
-        sleep 0.1
-    done
+    "$HOME/.scripts/lock-face.sh"
 }
 
 close_lid() {

@@ -1,0 +1,16 @@
+--- /tmp/LockAuthWidget.orig.qml	2026-12-07 02:43:53.207001048 +0500
++++ /home/amir1330/.local/share/dms/dms/Modules/Lock/Widgets/LockAuthWidget.qml	2026-12-07 02:43:53.214981912 +0500
+@@ -716,6 +716,13 @@
+                         if (root.demoMode)
+                             return;
+ 
++                        // Super+Space switches the keyboard layout even on the lock screen.
++                        if ((event.modifiers & Qt.MetaModifier) && event.key === Qt.Key_Space) {
++                            KeyboardLayoutService.cycle();
++                            event.accepted = true;
++                            return;
++                        }
++
+                         root.pam.retryFprintOnActivity();
+ 
+                         if (root.unlocking) {

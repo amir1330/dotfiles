@@ -110,7 +110,7 @@ hl.bind("print", hl.dsp.exec_cmd("dms ipc call quickCapture screenshot full edit
 hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("dms ipc call quickCapture screenshot region edit"))
 
 -- keyboard layout ------------------------------------------------------
-hl.bind(mod .. " + space", hl.dsp.exec_cmd("hyprctl switchxkblayout all next"))
+hl.bind(mod .. " + space", hl.dsp.exec_cmd("hyprctl switchxkblayout all next"), { locked = true })
 
 -- focus / move ---------------------------------------------------------
 hl.bind(mod .. " + left",  hl.dsp.focus({ direction = "left" }))

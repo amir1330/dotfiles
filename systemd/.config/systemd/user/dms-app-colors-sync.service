@@ -1,0 +1,6 @@
+[Unit]
+Description=Sync GTK/Firefox colours with DMS
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/dotfiles/scripts/dms-app-colors-sync.py

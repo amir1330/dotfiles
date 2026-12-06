@@ -1,0 +1,12 @@
+[Unit]
+Description=React to DMS palette changes immediately
+
+[Path]
+PathChanged=%h/.cache/dms/dms-colors.json
+PathModified=%h/.cache/dms/dms-colors.json
+PathChanged=%h/.config/gtk-3.0/dank-colors.css
+PathModified=%h/.config/gtk-3.0/dank-colors.css
+Unit=dms-app-colors-sync.service
+
+[Install]
+WantedBy=paths.target

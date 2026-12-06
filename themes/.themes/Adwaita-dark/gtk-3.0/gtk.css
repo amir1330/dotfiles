@@ -1,0 +1,6 @@
+/* Named Adwaita dark theme for GTK3.
+   GTK only exposes the built-in Adwaita dark variant through GTK_THEME or the
+   prefer-dark GtkSettings property; naming it Adwaita-dark needs a real theme
+   directory. This file maps the name to GTK's built-in dark stylesheet. The
+   DMS colour roles are layered on top by ~/.config/gtk-3.0/gtk.css. */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-dark.css");

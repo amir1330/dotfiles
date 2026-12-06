@@ -19,6 +19,7 @@ CURSOR_SETTINGS = os.path.join(HOME, ".config/Cursor/User/settings.json")
 OPENCODE_CSS = os.path.join(HOME, ".config/ai.opencode.desktop/square.css")
 STATE = os.path.join(HOME, ".cache/dms/app-colors-sync.hash")
 GTK_CSS = os.path.join(HOME, ".config/gtk-3.0/dank-colors.css")
+GTK3_PALETTE = os.path.join(HOME, ".config/gtk-3.0/dms-palette.css")
 HYPR_DIR = os.path.join("/run/user/1000/hypr")
 
 
@@ -169,6 +170,49 @@ def sync_pywalfox(palette, mode, dark):
             f.write(text)
         subprocess.run(["pywalfox", "update"], check=False,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def sync_gtk3(palette):
+    """GTK3 widgets use the classic theme_* colour roles, not libadwaita's."""
+    if not palette:
+        return
+    c = lambda k, d="#000000": palette.get(k, d)
+    roles = {
+        "theme_bg_color": c("surface_container"),
+        "theme_fg_color": c("on_surface"),
+        "theme_base_color": c("surface_container_low"),
+        "theme_text_color": c("on_surface"),
+        "theme_selected_bg_color": c("primary"),
+        "theme_selected_fg_color": c("on_primary"),
+        "insensitive_bg_color": c("surface_container_high"),
+        "insensitive_fg_color": c("on_surface_variant"),
+        "insensitive_base_color": c("surface_container"),
+        "theme_unfocused_bg_color": c("surface"),
+        "theme_unfocused_fg_color": c("on_surface"),
+        "theme_unfocused_base_color": c("surface_container_low"),
+        "theme_unfocused_text_color": c("on_surface"),
+        "theme_unfocused_selected_bg_color": c("primary"),
+        "theme_unfocused_selected_fg_color": c("on_primary"),
+        "borders": c("outline_variant"),
+        "solid_borders": c("outline"),
+        "content_view_bg": c("surface_container_low"),
+        "link_color": c("primary"),
+        "error_color": c("error"),
+        "warning_color": c("secondary"),
+        "success_color": c("tertiary"),
+    }
+    lines = ["/* DMS palette for GTK3 widgets (generated; do not edit) */"]
+    for key, value in roles.items():
+        lines.append("@define-color %s %s;" % (key, value))
+    lines.append("")
+    text = "\n".join(lines)
+    try:
+        old = open(GTK3_PALETTE, encoding="utf-8").read()
+    except OSError:
+        old = ""
+    if old != text:
+        with open(GTK3_PALETTE, "w", encoding="utf-8") as f:
+            f.write(text)
 
 
 def sync_cursor(palette, dark):
@@ -344,6 +388,7 @@ def main():
     gset("gtk-theme", "Adwaita-dark" if dark else "Adwaita")
     gset("color-scheme", "prefer-dark" if dark else "default")
 
+    sync_gtk3(palette)
     sync_cursor(palette, dark)
     sync_opencode(palette, dark)
     sync_hyprland(palette)

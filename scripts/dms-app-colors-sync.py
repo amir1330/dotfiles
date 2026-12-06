@@ -332,17 +332,6 @@ def sync_hyprland(palette):
     hyprctl("eval", expr)
 
 
-def sync_hyprpaper():
-    try:
-        with open(os.path.join(HOME, ".local/state/dms/session.json"), encoding="utf-8") as f:
-            wall = json.load(f).get("wallpaperPath") or ""
-    except Exception:
-        return
-    if not wall or not os.path.exists(wall):
-        return
-    hyprctl("hyprpaper", "wallpaper", ",%s" % wall)
-
-
 def reload_running_apps(dark):
     # Running GTK apps only reload their user CSS on a theme change.
     alt = "Adwaita" if dark else "Adwaita-dark"
@@ -393,7 +382,6 @@ def main():
     sync_opencode(palette, dark)
     sync_hyprland(palette)
     sync_pywalfox(palette, mode, dark)
-    sync_hyprpaper()
     if changed:
         reload_running_apps(dark)
         os.makedirs(os.path.dirname(STATE), exist_ok=True)

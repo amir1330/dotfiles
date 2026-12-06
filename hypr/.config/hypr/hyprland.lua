@@ -171,7 +171,7 @@ hl.bind(mod .. " + CTRL + equal", hl.dsp.exec_cmd("dms ipc call brightness incre
 
 -- window rules ---------------------------------------------------------
 hl.window_rule({ match = { title = "^Quick Capture$" }, float = true, center = true, border_size = 0 })
-hl.window_rule({ match = { class = "^(dev.duxlabs.shell)$", title = "^(Files|Select a file)$" }, float = true, center = true, size = "1100 720" })
+hl.window_rule({ match = { class = "^(dev.duxlabs.shell)$", title = "^(Files|Select a file)$" }, float = true, center = true, size = "1200 800", border_size = 0 })
 -- GTK portal file chooser (xdg-desktop-portal-gtk)
 hl.window_rule({ match = { class = "^(xdg-desktop-portal-gtk)$" }, float = true, center = true, size = "980 680" })
 hl.window_rule({ match = { title = "^Keybinds$" }, float = true, center = true })

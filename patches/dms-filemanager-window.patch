@@ -1,5 +1,5 @@
 diff --git a/DmsFileManager.qml b/DmsFileManager.qml
-index 0d86a0b..e2dc6fd 100644
+index 0d86a0b..50afcbc 100644
 --- a/DmsFileManager.qml
 +++ b/DmsFileManager.qml
 @@ -20,6 +20,13 @@ DesktopPluginComponent {
@@ -16,7 +16,27 @@ index 0d86a0b..e2dc6fd 100644
      property bool _previewBusy: false
  
      // In-plugin notification pill (empty trash progress/result etc.)
-@@ -754,6 +761,10 @@ DesktopPluginComponent {
+@@ -61,8 +68,8 @@ DesktopPluginComponent {
+     // Settings config
+     readonly property real backgroundOpacity: (pluginData.backgroundOpacity ?? 0) / 100
+     readonly property real borderOpacity: (pluginData.borderOpacity ?? 39) / 100
+-    readonly property real folderDropdownOpacity: (pluginData.folderDropdownOpacity ?? 17) / 100
+-    property string popupColor: pluginData.popupColor ?? "#3E2A4D"
++    readonly property real folderDropdownOpacity: (pluginData.folderDropdownOpacity ?? 95) / 100
++    property string popupColor: pluginData.popupColor ?? ""
+     property string sidebarColor: pluginData.sidebarColor ?? ""
+     property bool showHidden: pluginData.showHidden ?? false
+     property int cellSize: pluginData.cellSize ?? 78
+@@ -348,6 +355,8 @@ DesktopPluginComponent {
+     property bool _iconExtractBusy: false
+     property var _iconPendingApp: null
+     property string emptyColor: pluginData.emptyColor ?? "#FFEA00"
++    readonly property color themeTextColor: Theme.surfaceText
++    readonly property color themePrimaryColor: Theme.primary
+     // Resolved color for the empty indicator dot: "" (follow theme) → primary
+     readonly property string emptyIndicatorColor: emptyColor !== "" ? emptyColor : Theme.primary
+     property string folderColor: pluginData.folderColor ?? "#00BCD4"
+@@ -754,6 +763,10 @@ DesktopPluginComponent {
  
      // Wrapper for file execution — avoids needing Quickshell import in delegates
      function execFile(filePath) {
@@ -27,7 +47,7 @@ index 0d86a0b..e2dc6fd 100644
          let clean = root._cleanPath(filePath);
          if (clean.endsWith(".AppImage") || clean.endsWith(".appimage")) {
              Quickshell.execDetached([clean]);
-@@ -934,7 +945,9 @@ DesktopPluginComponent {
+@@ -934,7 +947,9 @@ DesktopPluginComponent {
          }
      }
  
@@ -38,7 +58,7 @@ index 0d86a0b..e2dc6fd 100644
          let cleanPath = root._cleanPath(String(folderPath));
          // Strip trailing slash for clean display name
          if (cleanPath.length > 1 && cleanPath.charAt(cleanPath.length - 1) === '/')
-@@ -952,7 +965,7 @@ DesktopPluginComponent {
+@@ -952,7 +967,7 @@ DesktopPluginComponent {
          }
          let url = cleanPath.startsWith("file://") ? cleanPath : "file://" + cleanPath;
          folderModel.folder = Qt.resolvedUrl(url);
@@ -47,7 +67,7 @@ index 0d86a0b..e2dc6fd 100644
              pluginService.savePluginData(pluginId, "customFolderPath", cleanPath);
              pluginService.savePluginData(pluginId, "folderType", "custom");
          }
-@@ -1490,6 +1503,8 @@ DesktopPluginComponent {
+@@ -1490,6 +1505,8 @@ DesktopPluginComponent {
      }
      Component.onCompleted: {
          buildFolderDropdownModel();
@@ -56,9 +76,546 @@ index 0d86a0b..e2dc6fd 100644
          _applyPluginLanguage(pluginLanguage);
          _restartIdleTimer();
          if (root.folderType === "trash")
+@@ -2470,8 +2487,8 @@ DesktopPluginComponent {
+     // Outer frosted glass background
+     StyledRect {
+         anchors.fill: parent
+-        anchors.margins: 15
+-        radius: Theme.cornerRadius
++        anchors.margins: 0
++        radius: 0
+         clip: true
+         color: Theme.withAlpha(Theme.surfaceContainer, root.backgroundOpacity)
+         border.color: root.editMode ? Theme.primary : Theme.withAlpha(Theme.outline, root.borderOpacity)
+@@ -2582,7 +2599,7 @@ DesktopPluginComponent {
+                 width: root.folderPathEditMode
+                     ? Math.max(200, headerControls.x - x - Theme.spacingS)
+                     : folderRow.implicitWidth
+-                height: 20
++                height: 26
+                 z: 1
+                 hoverEnabled: true
+                 cursorShape: Qt.PointingHandCursor
+@@ -2595,9 +2612,9 @@ DesktopPluginComponent {
+                     visible: !root.folderPathEditMode
+                     DankIcon { name: "folder_open"; size: 16; color: folderSelectorBtn.containsMouse ? Theme.primary : Theme.surfaceText; opacity: folderSelectorBtn.containsMouse ? 1.0 : 0.8; anchors.verticalCenter: parent.verticalCenter }
+                     StyledText {
+-                        text: root.showFullPath ? root.targetFolderUrl.replace("file://", "") : root.folderDisplayName; font.pixelSize: Theme.fontSizeSmall; font.bold: true; color: folderSelectorBtn.containsMouse ? Theme.primary : Theme.surfaceText; opacity: folderSelectorBtn.containsMouse ? 1.0 : 0.8; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle
++                        text: root.showFullPath ? root.targetFolderUrl.replace("file://", "") : root.folderDisplayName; font.pixelSize: Theme.fontSizeSmall + 5; font.bold: true; color: folderSelectorBtn.containsMouse ? Theme.primary : Theme.surfaceText; opacity: folderSelectorBtn.containsMouse ? 1.0 : 0.8; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideMiddle
+                         // Cap the label so the file status after it isn't pushed to the far right
+-                        width: Math.min(implicitWidth, Math.max(120, root.width * 0.4))
++                        width: Math.min(implicitWidth, Math.max(180, root.width * 0.62))
+                     }
+                     DankIcon { name: "arrow_drop_down"; size: 12; color: folderSelectorBtn.containsMouse ? Theme.primary : Theme.surfaceText; opacity: folderSelectorBtn.containsMouse ? 1.0 : 0.6; anchors.verticalCenter: parent.verticalCenter }
+                 }
+@@ -2608,7 +2625,7 @@ DesktopPluginComponent {
+                     anchors.leftMargin: 2
+                     visible: root.folderPathEditMode
+                     text: root._cleanPath(root.targetFolderUrl)
+-                    font.pixelSize: Theme.fontSizeSmall
++                    font.pixelSize: Theme.fontSizeSmall + 5
+                     color: Theme.surfaceText
+                     verticalAlignment: TextInput.AlignVCenter
+                     selectByMouse: true
+@@ -2759,7 +2776,7 @@ DesktopPluginComponent {
+                                 opacity: fileStatusBtn.containsMouse ? 1.0 : 0.6
+                                 anchors.verticalCenter: parent.verticalCenter
+                             }
+-                            StyledText { text: root.selectedFileInfo; font.pixelSize: Theme.fontSizeSmall - 1; color: Theme.surfaceVariantText; opacity: 0.7; anchors.verticalCenter: parent.verticalCenter; visible: root.selectedFileInfo !== ""; elide: Text.ElideRight }
++                            StyledText { text: root.selectedFileInfo; font.pixelSize: Theme.fontSizeSmall + 1; color: Theme.surfaceVariantText; opacity: 0.7; anchors.verticalCenter: parent.verticalCenter; visible: root.selectedFileInfo !== ""; elide: Text.ElideRight }
+                         }
+                     }
+                 }
+@@ -2826,7 +2843,7 @@ DesktopPluginComponent {
+                         cursorShape: Qt.PointingHandCursor
+                         onClicked: root.scrollToTop()
+ 
+-                        Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
++                        Behavior on width { NumberAnimation { duration: 0; easing.type: Easing.OutQuad } }
+ 
+                         DankIcon {
+                             anchors.centerIn: parent
+@@ -2858,9 +2875,9 @@ DesktopPluginComponent {
+                         anchors.verticalCenter: parent.verticalCenter
+                         clip: true
+ 
+-                        Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutQuad } }
+-                        Behavior on color { ColorAnimation { duration: 150 } }
+-                        Behavior on border.color { ColorAnimation { duration: 150 } }
++                        Behavior on width { NumberAnimation { duration: 0; easing.type: Easing.OutQuad } }
++                        Behavior on color { ColorAnimation { duration: 0 } }
++                        Behavior on border.color { ColorAnimation { duration: 0 } }
+ 
+                         // Clicking on the container focuses the text input (which triggers expansion)
+                         MouseArea {
+@@ -2883,7 +2900,7 @@ DesktopPluginComponent {
+                             size: 14
+                             color: Theme.surfaceText
+                             opacity: headerSearchField.activeFocus ? 1.0 : (headerSearchContainer.expanded ? 0.6 : 0.7)
+-                            Behavior on opacity { NumberAnimation { duration: 150 } }
++                            Behavior on opacity { NumberAnimation { duration: 0 } }
+                         }
+ 
+                         TextInput {
+@@ -2893,17 +2910,17 @@ DesktopPluginComponent {
+                             anchors.right: headerClearBtn.visible ? headerClearBtn.left : parent.right
+                             anchors.rightMargin: 4
+                             anchors.verticalCenter: parent.verticalCenter
+-                            font.pixelSize: Theme.fontSizeSmall - 1
++                            font.pixelSize: Theme.fontSizeSmall + 1
+                             color: Theme.surfaceText
+                             selectByMouse: true
+                             visible: headerSearchContainer.expanded
+                             opacity: headerSearchContainer.expanded ? 1.0 : 0.0
+-                            Behavior on opacity { NumberAnimation { duration: 150 } }
++                            Behavior on opacity { NumberAnimation { duration: 0 } }
+ 
+                             // Placeholder Text
+                             Text {
+                                 text: i18n("Search...")
+-                                font.pixelSize: Theme.fontSizeSmall - 1
++                                font.pixelSize: Theme.fontSizeSmall + 1
+                                 color: Theme.surfaceText
+                                 opacity: 0.35
+                                 visible: headerSearchField.text === "" && !headerSearchField.activeFocus
+@@ -3151,7 +3168,7 @@ DesktopPluginComponent {
+                 height: 24
+                 z: 10
+                 opacity: root.showHeader ? 1.0 : (settingsBtn.containsMouse ? 1.0 : 0.05)
+-                Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutQuad } }
++                Behavior on opacity { NumberAnimation { duration: 0; easing.type: Easing.OutQuad } }
+ 
+                 MouseArea {
+                     id: settingsBtn
+@@ -3173,7 +3190,7 @@ DesktopPluginComponent {
+                 Popup {
+                     id: settingsDropdown
+                     parent: settingsBtn
+-                    width: 240
++                    width: 280
+                     padding: 0
+                     modal: true
+                     dim: false
+@@ -3286,7 +3303,7 @@ DesktopPluginComponent {
+ 
+                             // Header: show toggle + position buttons (single row)
+                             Row { width: parent.width; height: 24; spacing: Theme.spacingS
+-                                StyledText { text: i18n("Header"); font.pixelSize: Theme.fontSizeSmall - 1; color: Theme.surfaceVariantText; width: 50; anchors.verticalCenter: parent.verticalCenter }
++                                StyledText { text: i18n("Header"); font.pixelSize: Theme.fontSizeSmall + 1; color: Theme.surfaceVariantText; width: 50; anchors.verticalCenter: parent.verticalCenter }
+                                 Item { width: 40; height: parent.height; anchors.verticalCenter: parent.verticalCenter
+                                     DankIcon {
+                                         anchors.centerIn: parent; name: root.showHeader ? "toggle_on" : "toggle_off"; size: 24
+@@ -3302,7 +3319,7 @@ DesktopPluginComponent {
+                                             color: (root.headerPosition === modelData.val) ? Theme.primary : (hpArea.containsMouse ? Theme.withAlpha(Theme.surfaceText, 0.1) : "transparent")
+                                             border.color: (root.headerPosition === modelData.val) ? Theme.primary : Theme.withAlpha(Theme.outline, 0.2)
+                                             border.width: 1
+-                                            StyledText { anchors.centerIn: parent; text: modelData.label; font.pixelSize: Theme.fontSizeSmall - 1; color: (root.headerPosition === modelData.val) ? Theme.onPrimary : Theme.surfaceText }
++                                            StyledText { anchors.centerIn: parent; text: modelData.label; font.pixelSize: Theme.fontSizeSmall + 1; color: (root.headerPosition === modelData.val) ? Theme.onPrimary : Theme.surfaceText }
+                                             MouseArea { id: hpArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                                 onClicked: { if (pluginService) pluginService.savePluginData(pluginId, "headerPosition", modelData.val); settingsDropdown.close() } } } }
+                                 }
+@@ -3310,7 +3327,7 @@ DesktopPluginComponent {
+ 
+                             // Background Opacity
+                             Row { width: parent.width; height: 24; spacing: Theme.spacingS
+-                                StyledText { text: i18n("Bg Opacity"); font.pixelSize: Theme.fontSizeSmall - 1; color: Theme.surfaceVariantText; width: 85; anchors.verticalCenter: parent.verticalCenter }
++                                StyledText { text: i18n("Bg Opacity"); font.pixelSize: Theme.fontSizeSmall + 1; color: Theme.surfaceVariantText; width: 85; anchors.verticalCenter: parent.verticalCenter }
+                                 Item { width: parent.width - 85 - 40; height: parent.height; anchors.verticalCenter: parent.verticalCenter
+                                     Slider {
+                                         id: bgSlider; anchors.verticalCenter: parent.verticalCenter; width: parent.width
+@@ -3318,12 +3335,12 @@ DesktopPluginComponent {
+                                         onMoved: { if (pluginService) pluginService.savePluginData(pluginId, "backgroundOpacity", Math.round(value)) }
+                                     }
+                                 }
+-                                StyledText { text: Math.round(bgSlider.value) + "%"; font.pixelSize: Theme.fontSizeSmall - 1; color: Theme.surfaceText; width: 35; anchors.verticalCenter: parent.verticalCenter }
++                                StyledText { text: Math.round(bgSlider.value) + "%"; font.pixelSize: Theme.fontSizeSmall + 1; color: Theme.surfaceText; width: 35; anchors.verticalCenter: parent.verticalCenter }
+                             }
+ 
+                             // Border Opacity
+                             Row { width: parent.width; height: 24; spacing: Theme.spacingS
+-                                StyledText { text: i18n("Border Opacity"); font.pixelSize: Theme.fontSizeSmall - 1; color: Theme.surfaceVariantText; width: 85; anchors.verticalCenter: parent.verticalCenter }
++                                StyledText { text: i18n("Border Opacity"); font.pixelSize: Theme.fontSizeSmall + 1; color: Theme.surfaceVariantText; width: 85; anchors.verticalCenter: parent.verticalCenter }
+                                 Item { width: parent.width - 85 - 40; height: parent.height; anchors.verticalCenter: parent.verticalCenter
+                                     Slider {
+                                         id: borderSlider; anchors.verticalCenter: parent.verticalCenter; width: parent.width
+@@ -3331,12 +3348,12 @@ DesktopPluginComponent {
+                                         onMoved: { if (pluginService) pluginService.savePluginData(pluginId, "borderOpacity", Math.round(value)) }
+                                     }
+                                 }
+-                                StyledText { text: Math.round(borderSlider.value) + "%"; font.pixelSize: Theme.fontSizeSmall - 1; color: Theme.surfaceText; width: 35; anchors.verticalCenter: parent.verticalCenter }
++                                StyledText { text: Math.round(borderSlider.value) + "%"; font.pixelSize: Theme.fontSizeSmall + 1; color: Theme.surfaceText; width: 35; anchors.verticalCenter: parent.verticalCenter }
+                             }
+ 
+                             // SideBar Opacity
+                             Row { width: parent.width; height: 24; spacing: Theme.spacingS
+-                                StyledText { text: i18n("SideBar Opacity"); font.pixelSize: Theme.fontSizeSmall - 1; color: Theme.surfaceVariantText; width: 85; anchors.verticalCenter: parent.verticalCenter }
++                                StyledText { text: i18n("SideBar Opacity"); font.pixelSize: Theme.fontSizeSmall + 1; color: Theme.surfaceVariantText; width: 85; anchors.verticalCenter: parent.verticalCenter }
+                                 Item { width: parent.width - 85 - 40; height: parent.height; anchors.verticalCenter: parent.verticalCenter
+                                     Slider {
+                                         id: sbSlider; anchors.verticalCenter: parent.verticalCenter; width: parent.width
+@@ -3344,12 +3361,12 @@ DesktopPluginComponent {
+                                         onMoved: { if (pluginService) pluginService.savePluginData(pluginId, "folderDropdownOpacity", Math.round(value)) }
+                                     }
+                                 }
+-                                StyledText { text: Math.round(sbSlider.value) + "%"; font.pixelSize: Theme.fontSizeSmall - 1; color: Theme.surfaceText; width: 35; anchors.verticalCenter: parent.verticalCenter }
++                                StyledText { text: Math.round(sbSlider.value) + "%"; font.pixelSize: Theme.fontSizeSmall + 1; color: Theme.surfaceText; width: 35; anchors.verticalCenter: parent.verticalCenter }
+                             }
+ 
+                             // Empty indicator color
+                             Column { width: parent.width; spacing: 6
+-                                StyledText { text: i18n("Empty Color"); font.pixelSize: Theme.fontSizeSmall - 1; color: Theme.surfaceVariantText }
++                                StyledText { text: i18n("Empty Color"); font.pixelSize: Theme.fontSizeSmall + 1; color: Theme.surfaceVariantText }
+                                 Row { spacing: 5
+                                     Repeater {
+                                         model: ["", "#FF1744", "#00E676", "#FFEA00", "#448AFF", "#D500F9", "#00BFA5", "#FF9100", "#E91E63", "#00BCD4"]
+@@ -3382,7 +3399,7 @@ DesktopPluginComponent {
+ 
+                             // Folder icon color
+                             Column { width: parent.width; spacing: 6
+-                                StyledText { text: i18n("Folder Color"); font.pixelSize: Theme.fontSizeSmall - 1; color: Theme.surfaceVariantText }
++                                StyledText { text: i18n("Folder Color"); font.pixelSize: Theme.fontSizeSmall + 1; color: Theme.surfaceVariantText }
+                                 Row { spacing: 5
+                                     Repeater {
+                                         model: ["", "#FF1744", "#00E676", "#FFEA00", "#448AFF", "#D500F9", "#00BFA5", "#FF9100", "#E91E63", "#00BCD4"]
+@@ -3415,7 +3432,7 @@ DesktopPluginComponent {
+ 
+                             // Folder / file name (label) color
+                             Column { width: parent.width; spacing: 6
+-                                StyledText { text: i18n("File Name Color"); font.pixelSize: Theme.fontSizeSmall - 1; color: Theme.surfaceVariantText }
++                                StyledText { text: i18n("File Name Color"); font.pixelSize: Theme.fontSizeSmall + 1; color: Theme.surfaceVariantText }
+                                 Row { spacing: 5
+                                     Repeater {
+                                         model: ["", "#FF1744", "#00E676", "#FFEA00", "#448AFF", "#D500F9", "#00BFA5", "#FF9100", "#E91E63", "#00BCD4"]
+@@ -3454,7 +3471,7 @@ DesktopPluginComponent {
+ 
+                             // SideBar background color (stays open for live preview)
+                             Column { width: parent.width; spacing: 6
+-                                StyledText { text: i18n("SideBar Color"); font.pixelSize: Theme.fontSizeSmall - 1; color: Theme.surfaceVariantText }
++                                StyledText { text: i18n("SideBar Color"); font.pixelSize: Theme.fontSizeSmall + 1; color: Theme.surfaceVariantText }
+                                 Row { spacing: 5
+                                     Repeater {
+                                         model: ["", "#FF1744", "#00E676", "#FFEA00", "#448AFF", "#D500F9", "#00BFA5", "#FF9100", "#E91E63", "#00BCD4"]
+@@ -3487,7 +3504,7 @@ DesktopPluginComponent {
+ 
+                             // Popup background color (stays open for live preview)
+                             Column { width: parent.width; spacing: 6
+-                                StyledText { text: i18n("Popup Color"); font.pixelSize: Theme.fontSizeSmall - 1; color: Theme.surfaceVariantText }
++                                StyledText { text: i18n("Popup Color"); font.pixelSize: Theme.fontSizeSmall + 1; color: Theme.surfaceVariantText }
+                                 Row { spacing: 5
+                                     Repeater {
+                                         model: ["", "#455A64", "#5D4037", "#37474F", "#2E3A4D", "#3E2A4D", "#263238", "#1E1E2E", "#14141B", "#000000"]
+@@ -3533,7 +3550,7 @@ DesktopPluginComponent {
+                                     height: 18
+                                     StyledText {
+                                         text: i18n("Idle Slideshow")
+-                                        font.pixelSize: Theme.fontSizeSmall - 1
++                                        font.pixelSize: Theme.fontSizeSmall + 1
+                                         color: Theme.surfaceVariantText
+                                         anchors.left: parent.left
+                                         anchors.verticalCenter: parent.verticalCenter
+@@ -3547,7 +3564,7 @@ DesktopPluginComponent {
+                                             width: 12; height: 12; radius: 6; y: 2
+                                             x: root.slideshowEnabled ? 16 : 2
+                                             color: root.slideshowEnabled ? Theme.onPrimary : Theme.surfaceText
+-                                            Behavior on x { NumberAnimation { duration: 120 } }
++                                            Behavior on x { NumberAnimation { duration: 0 } }
+                                         }
+                                         MouseArea {
+                                             anchors.fill: parent
+@@ -3564,7 +3581,7 @@ DesktopPluginComponent {
+                                     spacing: 4
+                                     StyledText {
+                                         text: i18n("Idle Time")
+-                                        font.pixelSize: Theme.fontSizeSmall - 1
++                                        font.pixelSize: Theme.fontSizeSmall + 1
+                                         color: Theme.surfaceText
+                                         anchors.verticalCenter: parent.verticalCenter
+                                     }
+@@ -3662,7 +3679,7 @@ DesktopPluginComponent {
+ 
+                                     StyledText {
+                                         text: i18n("Language")
+-                                        font.pixelSize: Theme.fontSizeSmall - 1
++                                        font.pixelSize: Theme.fontSizeSmall + 1
+                                         font.bold: true
+                                         color: Theme.surfaceText
+                                     }
+@@ -3684,7 +3701,7 @@ DesktopPluginComponent {
+ 
+                                             StyledText {
+                                                 text: langSection._currentLangLabel
+-                                                font.pixelSize: Theme.fontSizeSmall - 1
++                                                font.pixelSize: Theme.fontSizeSmall + 1
+                                                 color: Theme.surfaceText
+                                                 anchors.verticalCenter: parent.verticalCenter
+                                                 width: parent.width - 24
+@@ -3767,7 +3784,7 @@ DesktopPluginComponent {
+ 
+                                                         StyledText {
+                                                             text: modelData.label
+-                                                            font.pixelSize: Theme.fontSizeSmall - 1
++                                                            font.pixelSize: Theme.fontSizeSmall + 1
+                                                             color: root.pluginLanguage === modelData.code ? Theme.primary : Theme.surfaceText
+                                                             font.weight: root.pluginLanguage === modelData.code ? Font.Medium : Font.Normal
+                                                             anchors.verticalCenter: parent.verticalCenter
+@@ -3858,10 +3875,10 @@ DesktopPluginComponent {
+ 
+                     // Smooth add/remove transitions
+                     add: Transition {
+-                        NumberAnimation { properties: "opacity,scale"; from: 0; to: 1.0; duration: 100; easing.type: Easing.OutQuad }
++                        NumberAnimation { properties: "opacity,scale"; from: 0; to: 1.0; duration: 0; easing.type: Easing.OutQuad }
+                     }
+                     remove: Transition {
+-                        NumberAnimation { property: "opacity"; to: 0; duration: 80 }
++                        NumberAnimation { property: "opacity"; to: 0; duration: 0 }
+                     }
+ 
+                     delegate: FileItemDelegate {
+@@ -3873,7 +3890,7 @@ DesktopPluginComponent {
+                         thumbnailSize: 20
+                         launchScale: 0.92
+                         pinIconSize: 16
+-                        labelPixelSize: Theme.fontSizeSmall + 1
++                        labelPixelSize: Theme.fontSizeSmall + 5
+                         labelMaxLines: 2
+                         labelWrap: true
+                         bgMargin: Theme.spacingXS
+@@ -3895,10 +3912,10 @@ DesktopPluginComponent {
+ 
+                     // Smooth add/remove transitions
+                     add: Transition {
+-                        NumberAnimation { property: "opacity"; from: 0; to: 1.0; duration: 80 }
++                        NumberAnimation { property: "opacity"; from: 0; to: 1.0; duration: 0 }
+                     }
+                     remove: Transition {
+-                        NumberAnimation { property: "opacity"; to: 0; duration: 60 }
++                        NumberAnimation { property: "opacity"; to: 0; duration: 0 }
+                     }
+ 
+                     delegate: FileItemDelegate {
+@@ -3910,7 +3927,7 @@ DesktopPluginComponent {
+                         thumbnailSize: Math.round(20 * root.sizeScale)
+                         launchScale: 0.98
+                         pinIconSize: 14
+-                        labelPixelSize: Theme.fontSizeSmall + 2
++                        labelPixelSize: Theme.fontSizeSmall + 6
+                         bgMargin: Theme.spacingXS
+                         bgRadius: Theme.cornerRadius - 2
+                     }
+@@ -3931,10 +3948,10 @@ DesktopPluginComponent {
+ 
+                     // Smooth add/remove transitions
+                     add: Transition {
+-                        NumberAnimation { properties: "opacity,scale"; from: 0; to: 1.0; duration: 80 }
++                        NumberAnimation { properties: "opacity,scale"; from: 0; to: 1.0; duration: 0 }
+                     }
+                     remove: Transition {
+-                        NumberAnimation { property: "opacity"; to: 0; duration: 60 }
++                        NumberAnimation { property: "opacity"; to: 0; duration: 0 }
+                     }
+ 
+                     delegate: FileItemDelegate {
+@@ -3946,7 +3963,7 @@ DesktopPluginComponent {
+                         thumbnailSize: Math.round(16 * root.sizeScale)
+                         launchScale: 0.98
+                         pinIconSize: 12
+-                        labelPixelSize: Theme.fontSizeSmall + 1
++                        labelPixelSize: Theme.fontSizeSmall + 5
+                         bgMargin: Theme.spacingXS
+                         bgRadius: Theme.cornerRadius - 2
+                     }
+@@ -4725,7 +4742,7 @@ DesktopPluginComponent {
+         popupColor: root.popupColor
+     }
+ 
+-    property bool showFullPath: false
++    property bool showFullPath: pluginData.showFullPath ?? false
+     property bool folderPathEditMode: false
+     property var _pathCompletions: []
+     property int _pathCompletionIndex: -1
+@@ -4786,7 +4803,7 @@ DesktopPluginComponent {
+                         id: sidebarWheelAnim
+                         target: folderDropdownFlick
+                         property: "contentY"
+-                        duration: 140
++                        duration: 0
+                         easing.type: Easing.OutCubic
+                     }
+                     WheelHandler {
+@@ -5041,7 +5058,7 @@ DesktopPluginComponent {
+                         // Empty trash button (on top of all MouseAreas)
+                         StyledText {
+                             text: i18n("Empty")
+-                            font.pixelSize: Theme.fontSizeSmall - 1
++                            font.pixelSize: Theme.fontSizeSmall + 1
+                             color: emptyBtn.containsMouse ? "#FF1744" : Theme.error
+                             anchors.verticalCenter: parent.verticalCenter
+                             anchors.right: parent.right
+@@ -5667,7 +5684,7 @@ DesktopPluginComponent {
+                 // Section 1: File Type
+                 StyledText {
+                     text: i18n("File Type")
+-                    font.pixelSize: Theme.fontSizeSmall - 1
++                    font.pixelSize: Theme.fontSizeSmall + 1
+                     font.bold: true
+                     color: Theme.surfaceVariantText
+                     anchors.left: parent.left
+@@ -5698,7 +5715,7 @@ DesktopPluginComponent {
+  
+                             StyledText {
+                                 text: modelData.label
+-                                font.pixelSize: Theme.fontSizeSmall - 1
++                                font.pixelSize: Theme.fontSizeSmall + 1
+                                 font.bold: root.filterType === modelData.value
+                                 color: root.filterType === modelData.value ? Theme.primary : Theme.surfaceText
+                                 anchors.verticalCenter: parent.verticalCenter
+@@ -5727,7 +5744,7 @@ DesktopPluginComponent {
+                 // Section 2: Time
+                 StyledText {
+                     text: i18n("Time Modified")
+-                    font.pixelSize: Theme.fontSizeSmall - 1
++                    font.pixelSize: Theme.fontSizeSmall + 1
+                     font.bold: true
+                     color: Theme.surfaceVariantText
+                     anchors.left: parent.left
+@@ -5758,7 +5775,7 @@ DesktopPluginComponent {
+  
+                             StyledText {
+                                 text: modelData.label
+-                                font.pixelSize: Theme.fontSizeSmall - 1
++                                font.pixelSize: Theme.fontSizeSmall + 1
+                                 font.bold: root.filterTime === modelData.value
+                                 color: root.filterTime === modelData.value ? Theme.primary : Theme.surfaceText
+                                 anchors.verticalCenter: parent.verticalCenter
+@@ -5806,7 +5823,7 @@ DesktopPluginComponent {
+ 
+                         StyledText {
+                             text: i18n("Show Hidden Files")
+-                            font.pixelSize: Theme.fontSizeSmall - 1
++                            font.pixelSize: Theme.fontSizeSmall + 1
+                             font.bold: root.showHidden
+                             color: root.showHidden ? Theme.primary : Theme.surfaceText
+                             anchors.verticalCenter: parent.verticalCenter
+@@ -7044,7 +7061,7 @@ DesktopPluginComponent {
+                     target: previewPopup
+                     property: "_transitionProgress"
+                     from: 0.0; to: 1.0
+-                    duration: 800
++                    duration: 0
+                     easing.type: Easing.InOutCubic
+                     onFinished: {
+                         currentImg.source = nextImg.source;
+@@ -7206,7 +7223,7 @@ DesktopPluginComponent {
+                             id: textWheelAnim
+                             target: textFlick
+                             property: "contentY"
+-                            duration: 140
++                            duration: 0
+                             easing.type: Easing.OutCubic
+                         }
+                         WheelHandler {
+@@ -7300,7 +7317,7 @@ DesktopPluginComponent {
+                             id: mdWheelAnim
+                             target: mdFlick
+                             property: "contentY"
+-                            duration: 140
++                            duration: 0
+                             easing.type: Easing.OutCubic
+                         }
+                         WheelHandler {
+@@ -7376,7 +7393,7 @@ DesktopPluginComponent {
+                     anchors.bottom: parent.bottom; anchors.bottomMargin: 4
+                     spacing: 2
+                     opacity: videoMA.containsMouse ? 1.0 : 0.0
+-                    Behavior on opacity { NumberAnimation { duration: 200 } }
++                    Behavior on opacity { NumberAnimation { duration: 0 } }
+ 
+                     Row {
+                         visible: mediaPlayer.subtitleTracks.length > 0
+@@ -7386,7 +7403,7 @@ DesktopPluginComponent {
+                             model: mediaPlayer.subtitleTracks
+                              delegate: StyledText {
+                                 text: modelData.label || modelData.language || ("Track " + model.index)
+-                            font.pixelSize: Theme.fontSizeSmall - 1
++                            font.pixelSize: Theme.fontSizeSmall + 1
+                                 color: previewPopup._selectedSubTrack === model.index ? "yellow" : "white"
+                                 font.bold: previewPopup._selectedSubTrack === model.index
+                                 MouseArea {
+@@ -7456,7 +7473,7 @@ DesktopPluginComponent {
+                 color: mdToggleMA.containsMouse
+                        ? Theme.withAlpha(Theme.primary, 0.25)
+                        : Theme.withAlpha(Theme.surfaceContainerHigh, 0.7)
+-                Behavior on color { ColorAnimation { duration: 120 } }
++                Behavior on color { ColorAnimation { duration: 0 } }
+ 
+                 DankIcon {
+                     anchors.centerIn: parent
+@@ -7489,7 +7506,7 @@ DesktopPluginComponent {
+                 horizontalAlignment: Text.AlignHCenter
+                 opacity: previewPopup.isVideo ? (videoMA.containsMouse ? 1.0 : 0.0)
+                        : (previewPopup.isImage ? (previewPopup._imageNameVisible ? 1.0 : 0.0) : 1.0)
+-                Behavior on opacity { NumberAnimation { duration: 300 } }
++                Behavior on opacity { NumberAnimation { duration: 0 } }
+             }
+ 
+             // Bottom bar: right-side controls (save hint / slideshow / time)
+@@ -7503,7 +7520,7 @@ DesktopPluginComponent {
+                 height: 20
+                 opacity: previewPopup.isVideo ? (videoMA.containsMouse ? 1.0 : 0.0)
+                        : (previewPopup.isImage ? (previewPopup._imageNameVisible ? 1.0 : 0.0) : 1.0)
+-                Behavior on opacity { NumberAnimation { duration: 300 } }
++                Behavior on opacity { NumberAnimation { duration: 0 } }
+ 
+                 // Text status row (bottom-right): line count, size, mtime
+                 StyledText {
+@@ -7523,7 +7540,7 @@ DesktopPluginComponent {
+                             parts.push(root.formatFileSize(m.size));
+                         return parts.join("  ·  ");
+                     }
+-                    font.pixelSize: Theme.fontSizeSmall - 1
++                    font.pixelSize: Theme.fontSizeSmall + 1
+                     color: Theme.surfaceVariantText
+                     elide: Text.ElideRight
+                     maximumLineCount: 1
+@@ -7542,7 +7559,7 @@ DesktopPluginComponent {
+                         model: previewPopup._availableEffects
+                         delegate: StyledText {
+                             text: modelData
+-                            font.pixelSize: Theme.fontSizeSmall - 1
++                            font.pixelSize: Theme.fontSizeSmall + 1
+                             color: previewPopup._transitionEffect === modelData ? "yellow" : "white"
+                             MouseArea {
+                                 anchors.fill: parent
+@@ -7572,7 +7589,7 @@ DesktopPluginComponent {
+                     // Play/Stop button
+                     StyledText {
+                         text: previewPopup._slideshowRunning ? "⏸" : "▶"
+-                        font.pixelSize: Theme.fontSizeSmall - 1
++                        font.pixelSize: Theme.fontSizeSmall + 1
+                         color: previewPopup._slideshowRunning ? "yellow" : "white"
+                         MouseArea {
+                             anchors.fill: parent
+@@ -7838,7 +7855,7 @@ DesktopPluginComponent {
+                     loops: Animation.Infinite
+                     from: 0
+                     to: 360
+-                    duration: 1500
++                    duration: 0
+                 }
+             }
+ 
+@@ -7883,7 +7900,7 @@ DesktopPluginComponent {
+                         radius: 2
+                         width: Math.max(2, parent.width * root.pasteDone / Math.max(1, root.pasteTotal))
+                         color: Theme.primary
+-                        Behavior on width { NumberAnimation { duration: 120 } }
++                        Behavior on width { NumberAnimation { duration: 0 } }
+                     }
+                 }
+ 
 diff --git a/FileManagerDaemon.qml b/FileManagerDaemon.qml
 new file mode 100644
-index 0000000..0fe0d9f
+index 0000000..5657ebb
 --- /dev/null
 +++ b/FileManagerDaemon.qml
 @@ -0,0 +1,85 @@
@@ -110,7 +667,7 @@ index 0000000..0fe0d9f
 +        win.picked.connect(function(p) {
 +            root.picked(p);
 +        });
-+        win.closed.connect(function() {
++        win.windowClosed.connect(function() {
 +            const dying = win;
 +            win = null;
 +            Qt.callLater(function() { if (dying) dying.destroy(); });
@@ -149,10 +706,10 @@ index 0000000..0fe0d9f
 +}
 diff --git a/FileManagerWindow.qml b/FileManagerWindow.qml
 new file mode 100644
-index 0000000..aaf1b91
+index 0000000..6cb3ded
 --- /dev/null
 +++ b/FileManagerWindow.qml
-@@ -0,0 +1,61 @@
+@@ -0,0 +1,65 @@
 +import QtQuick
 +import Quickshell
 +import qs.Common
@@ -163,16 +720,17 @@ index 0000000..aaf1b91
 +    id: win
 +
 +    title: win.pickMode ? "Select a file" : "Files"
-+    implicitWidth: 1100
-+    implicitHeight: 720
++    implicitWidth: 1200
++    implicitHeight: 800
 +    minimumSize: Qt.size(560, 380)
-+    color: Theme.surfaceContainer
++    color: "transparent"
++    surfaceColor: Theme.surfaceContainer
 +
 +    property string startPath: ""
 +    property bool pickMode: false
 +    property string resultFile: ""
 +    signal picked(string path)
-+    signal closed()
++    signal windowClosed()
 +    property bool _picked: false
 +
 +    function writeResult(value) {
@@ -184,7 +742,7 @@ index 0000000..aaf1b91
 +        if (!visible) {
 +            if (!_picked && resultFile !== "")
 +                writeResult("__CANCEL__");
-+            closed();
++            windowClosed();
 +        }
 +        if (visible)
 +            _picked = false;
@@ -194,7 +752,10 @@ index 0000000..aaf1b91
 +
 +    DmsFileManager {
 +        id: browser
-+        anchors.fill: parent
++        width: parent ? parent.width / 1.15 : 0
++        height: parent ? parent.height / 1.15 : 0
++        scale: 1.15
++        transformOrigin: Item.TopLeft
 +        pluginId: "dmsfilemanager"
 +        pluginService: PluginService
 +        startPath: win.startPath
@@ -214,6 +775,32 @@ index 0000000..aaf1b91
 +        onActivated: win.visible = false
 +    }
 +}
+diff --git a/components/FileItemDelegate.qml b/components/FileItemDelegate.qml
+index 20b8399..67b11fb 100644
+--- a/components/FileItemDelegate.qml
++++ b/components/FileItemDelegate.qml
+@@ -52,8 +52,10 @@ Item {
+         && delegate.dmsFileManager.copiedFilePaths.indexOf(filePath) !== -1
+ 
+     // Colors matching Theme.primary / Theme.surfaceText (hardcoded since Theme not available)
+-    readonly property color _primary:     Qt.rgba(0.39, 0.59, 1.0, 1.0)
+-    readonly property color _surfaceText: Qt.rgba(1, 1, 1, 1)
++    readonly property color _primary: delegate.dmsFileManager && delegate.dmsFileManager.themePrimaryColor
++        ? delegate.dmsFileManager.themePrimaryColor : Qt.rgba(0.39, 0.59, 1.0, 1.0)
++    readonly property color _surfaceText: delegate.dmsFileManager && delegate.dmsFileManager.themeTextColor
++        ? delegate.dmsFileManager.themeTextColor : Qt.rgba(1, 1, 1, 1)
+     // Color of this item's name label: the "File Name Color" configured in the plugin
+     // settings, falling back to the default text color when unset.
+     readonly property color _nameColor: {
+@@ -190,7 +192,7 @@ Item {
+                 horizontalAlignment: Text.AlignHCenter
+                 elide: Text.ElideRight
+                 maximumLineCount: delegate.labelMaxLines
+-                wrapMode: delegate.labelWrap ? Text.WrapAnywhere : Text.NoWrap
++                wrapMode: delegate.labelWrap ? Text.Wrap : Text.NoWrap
+                 opacity: ma.containsMouse ? 1.0 : 0.85
+             }
+         }
 diff --git a/plugin.json b/plugin.json
 index f55860d..49476dd 100644
 --- a/plugin.json

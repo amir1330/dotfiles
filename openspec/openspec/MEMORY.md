@@ -1,7 +1,7 @@
-## 2026-12-06 — live-цвета для OpenCode и Firefox
+## 2026-12-06 — GTK3 light/dark по DMS (Thunar)
 
-- OpenCode desktop: запускать только через `~/.scripts/opencode-desktop-styled` — он стартует app с `--inspect` и инжектор `opencode-square.mjs` ставит в main-процесс watcher: `insertCSS`/`removeInsertedCSS` в каждый renderer по изменению `square.css`, затем закрывает inspector. Смена light/dark применяется без рестарта. В CSS добавлены v2-токены (`--v2-background-bg-deep`, слои, `--v2-text-text-muted`, borders, icons) — иначе сайдбар/заголовок оставались светлыми.
-- Firefox: цвета живым делает расширение Pywalfox (`browser.theme`), native host установлен (`pywalfox install`), xpi лежит в профиле, pref `toolkit.legacyUserProfileCustomizations.stylesheets=true`. `~/.mozilla/firefox` — симлинк на `~/.config/mozilla/firefox` (иначе pywalfox не находит profiles.ini). userChrome.css теперь только структурный (радиусы 0), без цветов.
-- Проверено вживую (toggle light/dark): Thunar/GTK, Cursor, OpenCode desktop, Firefox chrome.
-- Скрипт `dms-app-colors-sync.py` перегенерирует pywalfox colors.json и вызывает `pywalfox update`.
+- Причина: имя темы `Adwaita-dark` GTK3 не резолвит (встроенный тёмный вариант доступен только через `GTK_THEME=Adwaita:dark`/prefer-dark). Название падало в светлую Adwaita, поэтому Thunar оставался белым в тёмной теме.
+- Решение: пакет `dotfiles/themes` → `~/.themes/Adwaita-dark/gtk-3.0/gtk.css` с `@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-dark.css")`; теперь `gtk-theme=Adwaita-dark` реально тёмный.
+- `dms-app-colors-sync.py` пишет `~/.config/gtk-3.0/dms-palette.css` с классическими GTK3-ролями (`theme_bg_color`, `theme_base_color`, `theme_selected_bg_color`, `insensitive_*`, `borders`, …) из DMS-палитры; `gtk.css` импортирует `dank-colors.css` + `dms-palette.css`.
+- Проверено вживую: Thunar light↔dark с DMS-цветами (кремовый акцент на выделении), без рестарта.
 

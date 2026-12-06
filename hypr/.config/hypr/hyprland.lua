@@ -50,6 +50,7 @@ hl.config({
         focus_on_activate = true,
     },
     dwindle = { preserve_split = true },
+    render = { ctm_animation = 0 },
 })
 
 -- touchpad: three/four-finger horizontal swipe switches workspaces

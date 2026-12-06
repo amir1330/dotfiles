@@ -1,7 +1,8 @@
-## 2026-12-07 — face unlock на hyprlock
+## 2026-12-07 — face unlock как плагин DMS (вместо hyprlock)
 
-- Howdy уже стоял (pam_howdy, модель amir1330, /dev/video2, IR emitter), но `/etc/pam.d/hyprlock` включал только `login` — howdy не вызывался. Добавлены строки как в swaylock: `pam_exec` (linux-enable-ir-emitter) + `auth sufficient pam_howdy.so` + `include login`.
-- Hyprlock не запускает PAM без submit. `~/.scripts/lock-face.sh` стартует hyprlock и через ydotool (`key 28`) отправляет Enter на evdev-уровне, чтобы PAM сразу начал скан. Используется в `hypridle lock_cmd`, lid-hook и бинде `$mod+Alt+L`.
-- Root-настройки применены: `/etc/pam.d/hyprlock`, logind `HandleLidSwitch*=ignore`, sudoers NOPASSWD для kbd-wake. Скрипт сохранён в `dotfiles/scripts/lid-root-setup.sh`.
-- Если лицо не распознано, остаётся обычное поле пароля.
+- Старый подход (hyprlock PAM + lock-face.sh + ydotool Enter) убран: `lock-face.sh` удалён, hypridle/lid/бинд `$mod+Alt+L` теперь зовут `dms ipc call lock lock`, т.е. блокировка — родная DMS.
+- Новый плагин `faceUnlockHowdy` (`dotfiles/dms-plugins/.config/dms/plugins/faceUnlockHowdy`, stow): composite/daemon + настройки (autoScan, delayMs, maxAttempts). Слушает `IdleService.isShellLocked`, запускает `PamContext` с сервисом `howdy-only` из `$XDG_STATE_HOME/dms/pam`, при `PamResult.Success` → `dms ipc call lock unlock`. Повторный скан на `SessionService.onLidOpened` и `onSessionResumed`. IPC: `dms ipc call faceUnlockHowdy scan`.
+- `howdy-only.pam` лежит в плагине и копируется в user PAM dir при старте: pam_exec (IR emitter) + pam_howdy + pam_permit (без pam_faillock, чтобы неудачные сканы не блокировали аккаунт).
+- Плагин включён (`dms ipc call plugins enable faceUnlockHowdy`), daemon загружается, howdy-only PAM запускается на локе (проверено по `~/.cache/dms.log`).
+- Осталось: в `/etc/pam.d/hyprlock` ещё висит старый howdy (hyprlock больше не используется) — удалить при следующем sudo (команда в /tmp/revert-hyprlock-pam.sh).
 

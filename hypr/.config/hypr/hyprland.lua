@@ -12,9 +12,9 @@ hl.env("HYPRCURSOR_SIZE", "24")
 
 hl.config({
     general = {
-        gaps_in = 6,
-        gaps_out = 0,
-        border_size = 4,
+        gaps_in = 2,
+        gaps_out = 4,
+        border_size = 0,
         layout = "dwindle",
         resize_on_border = false,
         allow_tearing = false,
@@ -30,9 +30,7 @@ hl.config({
         shadow = { enabled = false },
         blur = { enabled = false },
     },
-    -- master switch on, but every leaf is off below except a tiny
-    -- fullscreen/bar fade that hides the one-frame background flash.
-    animations = { enabled = true },
+    animations = { enabled = false },
     input = {
         kb_layout = "us,ru",
         follow_mouse = 1,
@@ -52,20 +50,13 @@ hl.config({
         focus_on_activate = true,
     },
     dwindle = { preserve_split = true },
-    render = { ctm_animation = 0 },
+    render = {
+        ctm_animation = 0,
+        -- fullscreen apps must not trigger HDR / monitor-profile autoswitch
+        cm_auto_hdr = 0,
+        send_content_type = false,
+    },
 })
-
--- Hard cuts make fullscreen toggle flash the wallpaper for one frame
--- (bar hides before the window covers it). 80ms fade instead.
-hl.animation({ leaf = "global", enabled = false })
-hl.animation({ leaf = "windows", enabled = true, speed = 0.8, bezier = "default" })
-hl.animation({ leaf = "layers", enabled = true, speed = 0.8, bezier = "default" })
-hl.animation({ leaf = "windowsIn", enabled = false })
-hl.animation({ leaf = "windowsOut", enabled = false })
-hl.animation({ leaf = "workspaces", enabled = false })
-hl.animation({ leaf = "fade", enabled = false })
-hl.animation({ leaf = "border", enabled = false })
-hl.animation({ leaf = "zoomFactor", enabled = false })
 
 -- DMS regenerates this fragment from the current wallpaper palette.
 pcall(require, "dms.colors")

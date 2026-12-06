@@ -1,0 +1,13 @@
+[Unit]
+Description=Lid hook: lock now, suspend after 3 minutes
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=%h/.scripts/lid-hypr.sh
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

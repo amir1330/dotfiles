@@ -53,6 +53,19 @@ hl.config({
     render = { ctm_animation = 0 },
 })
 
+-- three/four-finger horizontal swipe: switch workspace on release,
+-- without the 1:1 workspace slide (lua action, no gesture animation)
+local function ws_next()
+    hl.dsp.focus({ workspace = "e+1" })
+end
+local function ws_prev()
+    hl.dsp.focus({ workspace = "e-1" })
+end
+for _, fingers in ipairs({ 3, 4 }) do
+    hl.gesture({ fingers = fingers, direction = "left",  action = ws_next })
+    hl.gesture({ fingers = fingers, direction = "right", action = ws_prev })
+end
+
 -- DMS regenerates this fragment from the current wallpaper palette.
 pcall(require, "dms.colors")
 
@@ -60,6 +73,7 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE HYPRLAND_INSTANCE_SIGNATURE GTK_USE_PORTAL")
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE HYPRLAND_INSTANCE_SIGNATURE GTK_USE_PORTAL")
     hl.exec_cmd("systemctl --user restart dms.service")
+    hl.exec_cmd("systemctl --user restart hex.service")
     hl.exec_cmd("hyprpaper")
     hl.exec_cmd("hypridle")
     hl.exec_cmd("hyprsunset")

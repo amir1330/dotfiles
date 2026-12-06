@@ -1,8 +1,8 @@
-## 2026-12-06 — DMS Files как единственный файловый менеджер
+## 2026-12-06 — file picker в стиле DMS (portal backend)
 
-- `$mod+E` в Hyprland/Sway открывает `dms ipc call dmsFileManager open`, не nautilus; sway preload-скрипт удалён.
-- Portal: `portals.conf` → `FileChooser=gtk`, ScreenCast/Screenshot=hyprland, default=hyprland;gtk. Systemd user env XDG_CURRENT_DESKTOP=Hyprland (иначе портал думал, что это sway, и открывал Nautilus-пикер).
-- GTK-пикер плавает 980x680 (window_rule class xdg-desktop-portal-gtk).
-- Осталось: `sudo pacman -Rns nautilus` (удалит и xdg-desktop-portal-gnome) — без пароля не смог. После удаления файловый менеджер один — DMS Files.
-- FileChooser пока GTK-диалог; DMS-стиль пикера = этап 2 (portal-backend).
+- Написан `dms-portal-backend` (Python/Gio DBus, `org.freedesktop.impl.portal.desktop.dms`), FileChooser.OpenFile/SaveFile/SaveFiles → `dms ipc call dmsFileManager pick <dir> <out>`; ждёт файл результата, возвращает uri или cancel.
+- Плагин: pick-режим, результат в файл, `__CANCEL__` при закрытии/Esc, daemon пересоздаёт окно на каждый показ (скрытый FloatingWindow больше не мапится).
+- `portals.conf`: FileChooser=dms; .portal + systemd user unit; запускается из hyprland.start/sway (DBus-активация в этом сьюте не работает).
+- Проверено: `FileChooser.OpenFile` → окно DMS → ответ `(0, {"uris":[...]})`; Esc → `(1,{})`. Осталось удалить nautilus (нужен sudo) — пикер уже не от него.
+- Ограничения: SaveFile/directory=true используют выбор существующего файла.
 

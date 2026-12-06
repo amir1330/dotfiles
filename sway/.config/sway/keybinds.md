@@ -13,7 +13,7 @@ $mod+q | kill focused window
 $mod+d | app launcher (dms)
 $mod+Shift+d | spotlight bar (dms)
 $mod+b | qutebrowser
-$mod+e | thunar
+$mod+e | Files (DMS file manager)
 $mod+z | control center (dms)
 $mod+v | clipboard history (dms)
 $mod+Shift+w | wallpaper & colors (dms)

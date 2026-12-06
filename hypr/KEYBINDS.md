@@ -9,7 +9,7 @@
 | `$mod+D` | DMS launcher |
 | `$mod+Shift+D` | DMS spotlight bar |
 | `$mod+B` | qutebrowser |
-| `$mod+E` | nautilus |
+| `$mod+E` | Files (DMS file manager) |
 | `$mod+Z` | DMS control center |
 | `$mod+V` | DMS clipboard |
 | `$mod+Shift+W` | DMS wallpapers |

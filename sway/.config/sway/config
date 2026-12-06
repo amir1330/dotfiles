@@ -8,7 +8,6 @@ exec --no-startup-id blueman-applet
 exec --no-startup-id udiskie
 # Preload Nautilus so Win+E opens instantly (~0.2s warm vs ~2.2s cold).
 # Hidden to scratchpad at login — daemon stays resident, no visible window.
-exec --no-startup-id ~/.config/sway/scripts/nautilus-preload.sh
 # Idle policy: no time-based autolock (removed per user). Lock happens on
 # lid close and always before any sleep. Lid-close suspend (180s) is
 # scheduled by lid.sh, cancelled on lid open.
@@ -33,7 +32,7 @@ set $term kitty
 set $menu dms ipc call launcher toggle
 set $run dms ipc call spotlight-bar toggle
 set $browser qutebrowser
-set $fileexp /usr/bin/nautilus --new-window
+set $fileexp dms ipc call dmsFileManager open ~
 
 default_border pixel 4
 default_floating_border pixel 4

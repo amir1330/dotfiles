@@ -275,6 +275,6 @@ for_window [title="Quick Capture"] floating enable, move position center, border
 #
 # Status Bar: Dux Modular Shell (dms, Quickshell)
 #
-exec --no-startup-id sh -c 'sleep 1; systemctl --user restart dms.service'
+exec --no-startup-id sh -c 'sleep 1; systemctl --user restart dms.service; systemctl --user restart dms-portal-backend.service'
 
 

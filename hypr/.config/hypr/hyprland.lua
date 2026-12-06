@@ -62,7 +62,8 @@ hl.config({
 pcall(require, "dms.colors")
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE HYPRLAND_INSTANCE_SIGNATURE GTK_USE_PORTAL")
+    hl.exec_cmd("systemctl --user import-environment WAYLAND_DISPLAY XDG_SESSION_TYPE HYPRLAND_INSTANCE_SIGNATURE GTK_USE_PORTAL")
+    hl.exec_cmd("systemctl --user set-environment XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland")
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE HYPRLAND_INSTANCE_SIGNATURE GTK_USE_PORTAL")
     hl.exec_cmd("systemctl --user restart dms.service")
     hl.exec_cmd("systemctl --user restart hex.service")
@@ -171,7 +172,7 @@ hl.bind(mod .. " + CTRL + equal", hl.dsp.exec_cmd("dms ipc call brightness incre
 hl.window_rule({ match = { title = "^Quick Capture$" }, float = true, center = true, border_size = 0 })
 hl.window_rule({ match = { class = "^(dev.duxlabs.shell)$", title = "^(Files|Select a file)$" }, float = true, center = true, size = "1100 720" })
 -- GTK portal file chooser (xdg-desktop-portal-gtk)
-hl.window_rule({ match = { class = "^(org.gnome.Nautilus)$" }, float = true, center = true, size = "980 680" })
+hl.window_rule({ match = { class = "^(xdg-desktop-portal-gtk)$" }, float = true, center = true, size = "980 680" })
 hl.window_rule({ match = { title = "^Keybinds$" }, float = true, center = true })
 hl.window_rule({ match = { class = "^(org.gnome.Characters)$" }, float = true })
 hl.window_rule({ match = { class = "^(galculator)$" }, float = true })

@@ -119,14 +119,14 @@ hl.bind(mod .. " + L", hl.dsp.focus({ direction = "right" }))
 hl.bind(mod .. " + K", hl.dsp.focus({ direction = "up" }))
 hl.bind(mod .. " + J", hl.dsp.focus({ direction = "down" }))
 
-hl.bind(mod .. " + SHIFT + left",  hl.dsp.exec_cmd("hyprctl dispatch movewindow l"))
-hl.bind(mod .. " + SHIFT + right", hl.dsp.exec_cmd("hyprctl dispatch movewindow r"))
-hl.bind(mod .. " + SHIFT + up",    hl.dsp.exec_cmd("hyprctl dispatch movewindow u"))
-hl.bind(mod .. " + SHIFT + down",  hl.dsp.exec_cmd("hyprctl dispatch movewindow d"))
-hl.bind(mod .. " + SHIFT + H", hl.dsp.exec_cmd("hyprctl dispatch movewindow l"))
-hl.bind(mod .. " + SHIFT + L", hl.dsp.exec_cmd("hyprctl dispatch movewindow r"))
-hl.bind(mod .. " + SHIFT + K", hl.dsp.exec_cmd("hyprctl dispatch movewindow u"))
-hl.bind(mod .. " + SHIFT + J", hl.dsp.exec_cmd("hyprctl dispatch movewindow d"))
+hl.bind(mod .. " + SHIFT + left",  hl.dsp.window.move({ direction = "left" }))
+hl.bind(mod .. " + SHIFT + right", hl.dsp.window.move({ direction = "right" }))
+hl.bind(mod .. " + SHIFT + up",    hl.dsp.window.move({ direction = "up" }))
+hl.bind(mod .. " + SHIFT + down",  hl.dsp.window.move({ direction = "down" }))
+hl.bind(mod .. " + SHIFT + H", hl.dsp.window.move({ direction = "left" }))
+hl.bind(mod .. " + SHIFT + L", hl.dsp.window.move({ direction = "right" }))
+hl.bind(mod .. " + SHIFT + K", hl.dsp.window.move({ direction = "up" }))
+hl.bind(mod .. " + SHIFT + J", hl.dsp.window.move({ direction = "down" }))
 
 -- workspaces -----------------------------------------------------------
 for i = 1, 10 do
@@ -140,10 +140,10 @@ hl.bind(mod .. " + CTRL + H", hl.dsp.focus({ workspace = "e-1" }))
 -- layout ---------------------------------------------------------------
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen())
 hl.bind(mod .. " + SHIFT + F", hl.dsp.window.float({ action = "toggle" }))
-hl.bind(mod .. " + X", hl.dsp.exec_cmd("hyprctl dispatch togglesplit"))
-hl.bind(mod .. " + S", hl.dsp.exec_cmd("hyprctl dispatch pseudo"))
-hl.bind(mod .. " + W", hl.dsp.exec_cmd("hyprctl dispatch togglegroup"))
-hl.bind(mod .. " + tab", hl.dsp.exec_cmd("hyprctl dispatch changegroupactive f"))
+hl.bind(mod .. " + X", hl.dsp.layout("togglesplit"))
+hl.bind(mod .. " + S", hl.dsp.window.pseudo())
+hl.bind(mod .. " + W", hl.dsp.group.toggle())
+hl.bind(mod .. " + tab", hl.dsp.group.next())
 
 -- mouse ----------------------------------------------------------------
 hl.bind(mod .. " + mouse:272", hl.dsp.window.drag(), { mouse = true })

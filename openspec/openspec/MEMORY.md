@@ -1,7 +1,7 @@
-## 2026-12-06 — свайп воркспейсов: libinput-gestures
+## 2026-12-06 — Hyprland 0.57: hyprctl dispatch теперь Lua
 
-- `hl.gesture` с lua-function action в 0.57.2 не срабатывал (нативный `action="workspace"` работает, но даёт 1:1 слайд). Перешли на libinput-gestures.
-- `~/.config/libinput-gestures/hypr.conf`: swipe left/right 3/4 пальца → `hyprctl dispatch workspace e±1`. Без анимации.
-- Запуск в `hyprland.start`: `pkill -f '^python3 /usr/bin/libinput-gestures' ; setsid libinput-gestures -c ...` (pkill -x не матчит python-скрипт; `-f` без якоря убивал свой же sh).
-- Демон читает тачпад (лог с `PYTHONUNBUFFERED=1`), но фактический свайп ещё не подтверждён пользователем.
+- В 0.57 `hyprctl dispatch <args>` парсит аргумент как `hl.dispatch(<args>)`; старые строки (`dispatch workspace e+1`, `dispatch movewindow l`) падают с Lua-ошибкой.
+- Правильно: `hyprctl dispatch 'hl.dsp.focus({ workspace = "r+1" })'`, `hl.dsp.window.move({direction="left"})`, `hl.dsp.layout("togglesplit")`, `hl.dsp.window.pseudo()`, `hl.dsp.group.toggle()/next()`.
+- libinput-gestures/hypr.conf переписан на Lua-dispatch; свайп 3/4 пальца влево/вправо → r±1, без анимации.
+- Все бинды movewindow/togglesplit/pseudo/group переведены на `hl.dsp.*` в hyprland.lua.
 

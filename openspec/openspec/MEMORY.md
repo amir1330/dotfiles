@@ -1,6 +1,6 @@
-## 2026-12-06 — мгновенная смена цветов + Nautilus new-window
+## 2026-12-06 — GTK4 live-палитра + квадратный Quick Capture
 
-- Цвета «применялись медленно» из-за таймера `dms-app-colors-sync.timer` (10 с). Добавлен `dms-app-colors.path` (systemd path unit) на `~/.cache/dms/dms-colors.json` и `~/.config/gtk-3.0/dank-colors.css`: сервис запускается сразу по записи. Замер: `color-scheme` меняется за ~0.4 с, Nautilus перекрашивается за ~0.5–1 с. Проверено: фон Nautilus = `surface` из DMS (#fef9eb в светлой), т.е. GTK4 перечитывает user CSS.
-- Nautilus — single-instance: `nautilus` без флага переиспользует окно. `nautilus --new-window` открывает новое; `$mod+E` теперь с этим флагом, Ctrl+N тоже новое окно.
-- Юниты теперь в `dotfiles/systemd` (stow).
+- Nautilus/GTK4 не перечитывает `~/.config/gtk-4.0/gtk.css` при смене палитры в том же режиме (gtk-theme toggle не помогает). Работает только смена `color-scheme`: в `reload_running_apps` добавлен флип `default ↔ prefer-dark` на 50 мс (в пределах 750 мс settle-окна DMS, режим не переключается). Проверено: фон Nautilus = `surface_container_low` новой палитры через ~1 с.
+- Quick Capture: DMS `radiusMode=fixed`, `fixedRadius=0` (записано в `~/.config/dms/settings.json`), плюс пропатчены оставшиеся `height/2`/`pillR` в `components/bar/CaptureMenu|CaptureLauncherModal|CaptureDetail`, `M3E.iconPillRadius`, `CaptureMenuItem.hoverR`. Виджет полностью без скруглений; патч обновлён в `dotfiles/patches/quickcapture.patch`.
+- После патча плагина чистить `~/.cache/quickshell/qmlcache` и рестартить dms.
 

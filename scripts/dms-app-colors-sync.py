@@ -5,16 +5,21 @@
 - Firefox: generates plain CSS variables (no -moz-pref media gate) from
   ~/.cache/dms/dms-colors.json, imported by userChrome.css.
 """
+import hashlib
 import json
 import os
 import subprocess
 import sys
+import time
 
 HOME = os.path.expanduser("~")
 COLORS = os.path.join(HOME, ".cache/dms/dms-colors.json")
 FIREFOX_CSS = os.path.join(HOME, ".cache/dms/firefox-vars.css")
 CURSOR_SETTINGS = os.path.join(HOME, ".config/Cursor/User/settings.json")
 OPENCODE_CSS = os.path.join(HOME, ".config/ai.opencode.desktop/square.css")
+STATE = os.path.join(HOME, ".cache/dms/app-colors-sync.hash")
+GTK_CSS = os.path.join(HOME, ".config/gtk-3.0/dank-colors.css")
+HYPR_DIR = os.path.join("/run/user/1000/hypr")
 
 
 def gset(key, value):
@@ -178,6 +183,71 @@ def sync_cursor(palette, dark):
             f.write(text)
 
 
+def hypr_env():
+    env = dict(os.environ)
+    if not env.get("HYPRLAND_INSTANCE_SIGNATURE"):
+        try:
+            sigs = sorted(os.listdir(HYPR_DIR))
+            if sigs:
+                env["HYPRLAND_INSTANCE_SIGNATURE"] = sigs[0]
+        except OSError:
+            pass
+    env.setdefault("XDG_RUNTIME_DIR", "/run/user/1000")
+    return env
+
+
+def hyprctl(*args):
+    try:
+        subprocess.run(["hyprctl", *args], env=hypr_env(), check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    except Exception:
+        pass
+
+
+def sync_hyprland(palette):
+    if not palette:
+        return
+    active = (palette.get("primary") or "79590c").lstrip("#")
+    inactive = (palette.get("outline") or "7f7667").lstrip("#")
+    expr = ('hl.config({ general = { col = { active_border = { colors = { "rgba(%sf)" } }, '
+            'inactive_border = "rgba(%sf)" } } })') % (active, inactive)
+    hyprctl("eval", expr)
+
+
+def sync_hyprpaper():
+    try:
+        with open(os.path.join(HOME, ".local/state/dms/session.json"), encoding="utf-8") as f:
+            wall = json.load(f).get("wallpaperPath") or ""
+    except Exception:
+        return
+    if not wall or not os.path.exists(wall):
+        return
+    hyprctl("hyprpaper", "wallpaper", ",%s" % wall)
+
+
+def reload_running_apps(dark):
+    # Running GTK apps only reload their user CSS on a theme change.
+    alt = "Adwaita" if dark else "Adwaita-dark"
+    want = "Adwaita-dark" if dark else "Adwaita"
+    gset("gtk-theme", alt)
+    time.sleep(0.12)
+    gset("gtk-theme", want)
+    # kitty reloads its config on SIGUSR1
+    subprocess.run(["pkill", "-USR1", "-x", "kitty"], check=False,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def fingerprint():
+    h = hashlib.sha256()
+    for path in (COLORS, GTK_CSS):
+        try:
+            with open(path, "rb") as f:
+                h.update(f.read())
+        except OSError:
+            h.update(b"")
+    return h.hexdigest()
+
+
 def main():
     try:
         with open(COLORS, encoding="utf-8") as f:
@@ -190,11 +260,25 @@ def main():
     palette = (data.get("colors") or {}).get(mode) or {}
     dark = mode == "dark"
 
+    fp = fingerprint()
+    try:
+        old_fp = open(STATE, encoding="utf-8").read().strip()
+    except OSError:
+        old_fp = ""
+    changed = fp != old_fp
+
     gset("gtk-theme", "Adwaita-dark" if dark else "Adwaita")
     gset("color-scheme", "prefer-dark" if dark else "default")
 
     sync_cursor(palette, dark)
     sync_opencode(palette, dark)
+    sync_hyprland(palette)
+    sync_hyprpaper()
+    if changed:
+        reload_running_apps(dark)
+        os.makedirs(os.path.dirname(STATE), exist_ok=True)
+        with open(STATE, "w", encoding="utf-8") as f:
+            f.write(fp)
 
     if palette:
         lines = [":root {"]

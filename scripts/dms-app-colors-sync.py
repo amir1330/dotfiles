@@ -339,6 +339,13 @@ def reload_running_apps(dark):
     gset("gtk-theme", alt)
     time.sleep(0.12)
     gset("gtk-theme", want)
+    # libadwaita (GTK4) only re-reads the user CSS when the colour scheme
+    # changes; flip away and back within DMS's 750 ms portal settle window.
+    target = "prefer-dark" if dark else "default"
+    other = "default" if dark else "prefer-dark"
+    gset("color-scheme", other)
+    time.sleep(0.05)
+    gset("color-scheme", target)
     # kitty reloads its config on SIGUSR1
     subprocess.run(["pkill", "-USR1", "-x", "kitty"], check=False,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

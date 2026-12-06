@@ -215,6 +215,226 @@ index d67b128..eddf6f8 100644
  
                      showAnnotations: window.showAnnotations
  
+diff --git a/quickCapture/components/bar/CaptureDetail.qml b/quickCapture/components/bar/CaptureDetail.qml
+index 155316d..1a52d1f 100644
+--- a/quickCapture/components/bar/CaptureDetail.qml
++++ b/quickCapture/components/bar/CaptureDetail.qml
+@@ -184,7 +184,7 @@ Item {
+             anchors.margins: 4
+             width: 22
+             height: 22
+-            radius: pinMouse.pressed ? M3E.pressRadiusXS : height / 2
++            radius: pinMouse.pressed ? M3E.pressRadiusXS : 0
+             color: pinMouse.containsMouse ? Theme.tertiaryContainer : Theme.withAlpha(Theme.surfaceContainerHighest, 0.92)
+             opacity: tile.canShowPin && tile.hovered ? 1 : 0
+             scale: tile.canShowPin && tile.hovered ? (pinMouse.containsMouse ? M3E.pinHoverScale : 1.0) : M3E.pinHiddenScale
+@@ -229,7 +229,7 @@ Item {
+         property bool isLast: false
+         signal clicked
+ 
+-        readonly property real pillR: height / 2
++        readonly property real pillR: 0
+         readonly property real seamR: M3E.innerR
+         readonly property real pressR: M3E.pressRadiusXXS
+ 
+@@ -366,7 +366,7 @@ Item {
+                         readonly property bool activeRec: modelData.mode === "video" && root.isRecording
+                         readonly property color activeBg: activeRec ? Theme.error : Theme.primary
+                         readonly property color activeFg: activeRec ? (Theme.onError ?? Theme.background) : Theme.onPrimary
+-                        readonly property real pillR: height / 2
++                        readonly property real pillR: 0
+                         readonly property real seamR: root.innerR
+                         readonly property real pressR: Theme.cornerRadiusS ?? 8
+ 
+@@ -549,7 +549,7 @@ Item {
+                 Rectangle {
+                     width: parent.width
+                     height: 44
+-                    radius: height / 2
++                    radius: 0
+                     color: CcMetrics.rowColor
+ 
+                     Row {
+@@ -602,7 +602,7 @@ Item {
+                                     height: 30
+                                     radius: ccChipMouse.pressed
+                                         ? (Theme.cornerRadiusXS ?? 6)
+-                                        : (ccChipMouse.containsMouse ? (Theme.cornerRadiusM ?? 10) : height / 2)
++                                        : (ccChipMouse.containsMouse ? (Theme.cornerRadiusM ?? 10) : 0)
+                                     color: ccChipMouse.containsMouse ? Theme.primaryContainer : Theme.surfaceContainerHighest
+ 
+                                     Behavior on radius {
+@@ -746,7 +746,7 @@ Item {
+                                     Rectangle {
+                                         width: 34
+                                         height: 34
+-                                        radius: ccMicCard.on ? (Theme.cornerRadiusM ?? 10) : height / 2
++                                        radius: ccMicCard.on ? (Theme.cornerRadiusM ?? 10) : 0
+                                         color: ccMicCard.on ? Theme.primary : Theme.surfaceContainerHighest
+                                         anchors.verticalCenter: parent.verticalCenter
+ 
+@@ -809,7 +809,7 @@ Item {
+                                     Rectangle {
+                                         width: 34
+                                         height: 34
+-                                        radius: ccAudioCard.on ? (Theme.cornerRadiusM ?? 10) : height / 2
++                                        radius: ccAudioCard.on ? (Theme.cornerRadiusM ?? 10) : 0
+                                         color: ccAudioCard.on ? Theme.primary : Theme.surfaceContainerHighest
+                                         anchors.verticalCenter: parent.verticalCenter
+ 
+@@ -888,7 +888,7 @@ Item {
+                                 anchors.verticalCenter: parent.verticalCenter
+                                 width: ccFmtText.implicitWidth + Theme.spacingM * 2
+                                 height: 26
+-                                radius: height / 2
++                                radius: 0
+                                 color: Theme.secondaryContainer
+ 
+                                 StyledText {
+@@ -941,7 +941,7 @@ Item {
+                             Rectangle {
+                                 height: 22
+                                 width: activeFmtBadge.implicitWidth + Theme.spacingM * 2
+-                                radius: height / 2
++                                radius: 0
+                                 color: Theme.surfaceContainerHighest
+                                 anchors.verticalCenter: parent.verticalCenter
+ 
+diff --git a/quickCapture/components/bar/CaptureLauncherModal.qml b/quickCapture/components/bar/CaptureLauncherModal.qml
+index 6761552..5feb380 100644
+--- a/quickCapture/components/bar/CaptureLauncherModal.qml
++++ b/quickCapture/components/bar/CaptureLauncherModal.qml
+@@ -209,7 +209,7 @@ Item {
+             anchors.margins: 5
+             width: 24
+             height: 24
+-            radius: pinMouse.pressed ? M3E.pressRadiusXS : height / 2
++            radius: pinMouse.pressed ? M3E.pressRadiusXS : 0
+             color: pinMouse.containsMouse ? Theme.tertiaryContainer : Theme.withAlpha(Theme.surfaceContainerHighest, 0.92)
+             opacity: tile.canShowPin && tile.hovered ? 1 : 0
+             scale: tile.canShowPin && tile.hovered ? (pinMouse.containsMouse ? M3E.pinHoverScale : 1.0) : M3E.pinHiddenScale
+@@ -262,7 +262,7 @@ Item {
+         property bool isLast: false
+         signal clicked
+ 
+-        readonly property real outerR: height / 2
++        readonly property real outerR: 0
+         readonly property real innerR: M3E.innerR
+         readonly property real pressR: M3E.pressRadiusXXS
+ 
+@@ -393,7 +393,7 @@ Item {
+                         readonly property bool activeRec: modelData.mode === "video" && root.isRecording
+                         readonly property color activeBg: activeRec ? Theme.error : Theme.primary
+                         readonly property color activeFg: activeRec ? (Theme.onError ?? Theme.background) : Theme.onPrimary
+-                        readonly property real pillR: height / 2
++                        readonly property real pillR: 0
+                         readonly property real innerR: Theme.groupedListInnerRadius ?? 6
+                         readonly property real pressR: Theme.cornerRadiusS ?? 8
+ 
+@@ -580,7 +580,7 @@ Item {
+                         Rectangle {
+                             width: 28
+                             height: 28
+-                            radius: height / 2
++                            radius: 0
+                             color: Theme.secondaryContainer
+                             anchors.verticalCenter: parent.verticalCenter
+ 
+@@ -628,7 +628,7 @@ Item {
+                                     height: 36
+                                     radius: chipMouse.pressed
+                                         ? (Theme.cornerRadiusS ?? 8)
+-                                        : (chipMouse.containsMouse ? (Theme.cornerRadiusM ?? 12) : height / 2)
++                                        : (chipMouse.containsMouse ? (Theme.cornerRadiusM ?? 12) : 0)
+                                     color: chipMouse.containsMouse ? Theme.primaryContainer : Theme.surfaceContainerHighest
+ 
+                                     Behavior on radius {
+@@ -904,7 +904,7 @@ Item {
+                                 anchors.verticalCenter: parent.verticalCenter
+                                 width: fmtLabel.implicitWidth + Theme.spacingM * 2
+                                 height: 26
+-                                radius: height / 2
++                                radius: 0
+                                 color: Theme.secondaryContainer
+ 
+                                 StyledText {
+diff --git a/quickCapture/components/bar/CaptureMenu.qml b/quickCapture/components/bar/CaptureMenu.qml
+index 89d469d..79517dd 100644
+--- a/quickCapture/components/bar/CaptureMenu.qml
++++ b/quickCapture/components/bar/CaptureMenu.qml
+@@ -70,7 +70,7 @@ PopoutComponent {
+         property bool isLast: false
+         signal clicked
+ 
+-        readonly property real pillR: height / 2
++        readonly property real pillR: 0
+         readonly property real seamR: M3E.innerR
+         readonly property real pressR: M3E.pressRadiusS
+ 
+@@ -195,7 +195,7 @@ PopoutComponent {
+                 readonly property bool activeRec: modelData.mode === "video" && root.isRecording
+                 readonly property color activeBg: activeRec ? Theme.error : Theme.primary
+                 readonly property color activeFg: activeRec ? (Theme.onError ?? Theme.background) : Theme.onPrimary
+-                readonly property real pillR: height / 2
++                readonly property real pillR: 0
+                 readonly property real seamR: root.innerR
+                 readonly property real pressR: Theme.cornerRadiusS ?? 8
+ 
+@@ -340,10 +340,10 @@ PopoutComponent {
+                 color: outputMouse.containsMouse ? Theme.secondaryContainer : Theme.surfaceContainerHigh
+ 
+                 readonly property bool isBottomItem: !root.outputExpanded
+-                topLeftRadius: outputMouse.pressed ? (Theme.cornerRadiusS ?? 8) : (outputMouse.containsMouse ? height / 2 : root.innerR)
+-                topRightRadius: outputMouse.pressed ? (Theme.cornerRadiusS ?? 8) : (outputMouse.containsMouse ? height / 2 : root.innerR)
+-                bottomLeftRadius: outputMouse.pressed ? (Theme.cornerRadiusS ?? 8) : (outputMouse.containsMouse ? height / 2 : (isBottomItem ? root.outerR : root.innerR))
+-                bottomRightRadius: outputMouse.pressed ? (Theme.cornerRadiusS ?? 8) : (outputMouse.containsMouse ? height / 2 : (isBottomItem ? root.outerR : root.innerR))
++                topLeftRadius: outputMouse.pressed ? (Theme.cornerRadiusS ?? 8) : root.innerR
++                topRightRadius: outputMouse.pressed ? (Theme.cornerRadiusS ?? 8) : root.innerR
++                bottomLeftRadius: outputMouse.pressed ? (Theme.cornerRadiusS ?? 8) : (isBottomItem ? root.outerR : root.innerR)
++                bottomRightRadius: outputMouse.pressed ? (Theme.cornerRadiusS ?? 8) : (isBottomItem ? root.outerR : root.innerR)
+ 
+                 Behavior on topLeftRadius {
+                     NumberAnimation {
+@@ -390,7 +390,7 @@ PopoutComponent {
+                     Rectangle {
+                         width: outputMouse.containsMouse || root.outputExpanded ? 34 : 28
+                         height: 26
+-                        radius: outputMouse.pressed ? 6 : (outputMouse.containsMouse ? 10 : height / 2)
++                        radius: root.innerR
+                         color: outputMouse.containsMouse || root.outputExpanded ? Theme.primary : Theme.surfaceContainerHighest
+                         anchors.verticalCenter: parent.verticalCenter
+ 
+@@ -816,7 +816,7 @@ PopoutComponent {
+                         anchors.verticalCenter: parent.verticalCenter
+                         width: fmtBadge.implicitWidth + Theme.spacingM * 2
+                         height: 26
+-                        radius: height / 2
++                        radius: 0
+                         color: Theme.secondaryContainer
+ 
+                         StyledText {
+diff --git a/quickCapture/components/bar/CaptureMenuItem.qml b/quickCapture/components/bar/CaptureMenuItem.qml
+index 8bf55f5..8ffb890 100644
+--- a/quickCapture/components/bar/CaptureMenuItem.qml
++++ b/quickCapture/components/bar/CaptureMenuItem.qml
+@@ -19,7 +19,7 @@ Rectangle {
+     readonly property bool canShowPin: showPin && rightClickAction !== "float"
+     readonly property bool hovered: itemMouse.containsMouse || pinArea.containsMouse
+     readonly property bool pressed: itemMouse.pressed || pinArea.pressed
+-    readonly property real hoverR: height / 2
++    readonly property real hoverR: 0
+ 
+     width: parent.width
+     height: 40
+@@ -150,7 +150,7 @@ Rectangle {
+         anchors.verticalCenter: parent.verticalCenter
+         width: 26
+         height: 26
+-        radius: pinArea.pressed ? M3E.pressRadiusXS : height / 2
++        radius: M3E.pressRadiusXS
+         color: pinArea.containsMouse ? Theme.tertiaryContainer : Theme.surfaceContainerHighest
+         opacity: root.canShowPin && root.hovered ? 1 : 0
+         scale: root.canShowPin && root.hovered ? (pinArea.containsMouse ? M3E.pinHoverScale : 1.0) : M3E.pinHiddenScale
 diff --git a/quickCapture/components/core/Helpers.js b/quickCapture/components/core/Helpers.js
 index ad99d39..5935a55 100644
 --- a/quickCapture/components/core/Helpers.js
@@ -529,3 +749,15 @@ index 6b4ae85..0155261 100644
      component ToolbarGrid: Grid {
          property int gap: Theme.spacingL
          columns: root.isVertical ? 1 : 100
+diff --git a/quickCapture/shared/M3E.qml b/quickCapture/shared/M3E.qml
+index 2ed8639..81e2ccf 100644
+--- a/quickCapture/shared/M3E.qml
++++ b/quickCapture/shared/M3E.qml
+@@ -64,6 +64,6 @@ QtObject {
+             return pressRadiusXS;
+         if (hovered)
+             return hoverRadiusM;
+-        return height / 2;
++        return 0;
+     }
+ }

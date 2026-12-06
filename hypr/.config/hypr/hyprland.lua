@@ -53,10 +53,6 @@ hl.config({
     render = { ctm_animation = 0 },
 })
 
--- touchpad: three/four-finger horizontal swipe switches workspaces
-hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" })
-hl.gesture({ fingers = 4, direction = "horizontal", action = "workspace" })
-
 -- DMS regenerates this fragment from the current wallpaper palette.
 pcall(require, "dms.colors")
 

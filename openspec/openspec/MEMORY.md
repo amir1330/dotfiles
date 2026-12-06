@@ -1,7 +1,6 @@
-## 2026-12-06 — Nautilus + libadwaita пикер, быстрые обои
+## 2026-12-06 — мгновенная смена цветов + Nautilus new-window
 
-- Вместо Thunar: `nautilus` (GTK4/libadwaita) + `xdg-desktop-portal-gnome`; `FileChooser=gnome` в portals.conf, default `inode/directory` → org.gnome.Nautilus.desktop, `$mod+E` → nautilus. Thunar удалён вместе с конфигами.
-- Пикер файлов теперь libadwaita-диалог (портал запускает окно Nautilus «Files») — совпадает с DMS и меняется light/dark на лету. Firefox уже ходит в портал (`widget.use-xdg-desktop-portal.file-picker=1`).
-- Обои: DMS рисует их сам; убран 1s fade (`wallpaperTransition=none` в session.json) и убрано повторное декодирование 4K через hyprpaper на каждую смену палитры. Смена 4K PNG ~0.8s, сплошного цвета ~0.2s.
-- Yazi как пикер возможен только через `xdg-desktop-portal-termfilechooser` (AUR) — TUI в kitty, без превью; не ставили.
+- Цвета «применялись медленно» из-за таймера `dms-app-colors-sync.timer` (10 с). Добавлен `dms-app-colors.path` (systemd path unit) на `~/.cache/dms/dms-colors.json` и `~/.config/gtk-3.0/dank-colors.css`: сервис запускается сразу по записи. Замер: `color-scheme` меняется за ~0.4 с, Nautilus перекрашивается за ~0.5–1 с. Проверено: фон Nautilus = `surface` из DMS (#fef9eb в светлой), т.е. GTK4 перечитывает user CSS.
+- Nautilus — single-instance: `nautilus` без флага переиспользует окно. `nautilus --new-window` открывает новое; `$mod+E` теперь с этим флагом, Ctrl+N тоже новое окно.
+- Юниты теперь в `dotfiles/systemd` (stow).
 

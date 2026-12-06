@@ -30,7 +30,9 @@ hl.config({
         shadow = { enabled = false },
         blur = { enabled = false },
     },
-    animations = { enabled = false },
+    -- master switch on, but every leaf is off below except a tiny
+    -- fullscreen/bar fade that hides the one-frame background flash.
+    animations = { enabled = true },
     input = {
         kb_layout = "us,ru",
         follow_mouse = 1,
@@ -52,6 +54,17 @@ hl.config({
     dwindle = { preserve_split = true },
     render = { ctm_animation = 0 },
 })
+
+-- Hard cuts make fullscreen toggle flash the wallpaper for one frame
+-- (bar hides before the window covers it). 80ms fade instead.
+hl.animation({ leaf = "windows", enabled = true, speed = 0.8, bezier = "default" })
+hl.animation({ leaf = "layers", enabled = true, speed = 0.8, bezier = "default" })
+hl.animation({ leaf = "windowsIn", enabled = false })
+hl.animation({ leaf = "windowsOut", enabled = false })
+hl.animation({ leaf = "workspaces", enabled = false })
+hl.animation({ leaf = "fade", enabled = false })
+hl.animation({ leaf = "border", enabled = false })
+hl.animation({ leaf = "zoomFactor", enabled = false })
 
 -- DMS regenerates this fragment from the current wallpaper palette.
 pcall(require, "dms.colors")

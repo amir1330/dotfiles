@@ -97,6 +97,57 @@ def sync_opencode(palette, dark):
             f.write(css)
 
 
+def sync_pywalfox(palette, mode, dark):
+    if not palette:
+        return
+    c = lambda k, d="#000000": palette.get(k, d)
+    wallpaper = ""
+    try:
+        with open(os.path.join(HOME, ".local/state/dms/session.json"), encoding="utf-8") as f:
+            wallpaper = json.load(f).get("wallpaperPath") or ""
+    except Exception:
+        pass
+    data = {
+        "wallpaper": wallpaper,
+        "alpha": "100",
+        "special": {
+            "background": c("surface"),
+            "foreground": c("on_surface"),
+            "cursor": c("primary"),
+        },
+        "colors": {
+            "color0": c("background"),
+            "color1": c("surface_container_highest"),
+            "color2": c("surface_container_lowest"),
+            "color3": c("primary"),
+            "color4": c("tertiary"),
+            "color5": c("secondary"),
+            "color6": c("on_tertiary"),
+            "color7": c("surface_dim"),
+            "color8": c("on_secondary"),
+            "color9": c("error_container"),
+            "color10": c("primary"),
+            "color11": c("on_error_container"),
+            "color12": c("on_primary"),
+            "color13": c("secondary"),
+            "color14": c("inverse_primary"),
+            "color15": c("on_surface"),
+        },
+    }
+    path = os.path.join(HOME, ".cache/wal/colors.json")
+    text = json.dumps(data, indent=2) + "\n"
+    try:
+        old = open(path, encoding="utf-8").read()
+    except OSError:
+        old = ""
+    if old != text:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(text)
+        subprocess.run(["pywalfox", "update"], check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
 def sync_cursor(palette, dark):
     if not palette or not os.path.exists(CURSOR_SETTINGS):
         return
@@ -273,6 +324,7 @@ def main():
     sync_cursor(palette, dark)
     sync_opencode(palette, dark)
     sync_hyprland(palette)
+    sync_pywalfox(palette, mode, dark)
     sync_hyprpaper()
     if changed:
         reload_running_apps(dark)

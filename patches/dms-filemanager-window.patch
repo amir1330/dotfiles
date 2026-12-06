@@ -58,10 +58,10 @@ index 0d86a0b..e2dc6fd 100644
          if (root.folderType === "trash")
 diff --git a/FileManagerDaemon.qml b/FileManagerDaemon.qml
 new file mode 100644
-index 0000000..3577267
+index 0000000..0fe0d9f
 --- /dev/null
 +++ b/FileManagerDaemon.qml
-@@ -0,0 +1,73 @@
+@@ -0,0 +1,85 @@
 +import QtQuick
 +import Quickshell
 +import Quickshell.Io
@@ -75,72 +75,84 @@ index 0000000..3577267
 +    pluginId: "dmsfilemanager"
 +    pluginService: PluginService
 +
-+    property string _path: ""
-+    property bool _visible: false
-+    property bool _pick: false
-+    property string _resultFile: ""
++    property var win: null
++    property var winComponent: null
++    property string _lastPath: ""
 +
 +    signal picked(string path)
 +
-+    FileManagerWindow {
-+        id: win
-+        visible: root._visible
-+        startPath: root._path
-+        pickMode: root._pick
-+        resultFile: root._resultFile
-+        onPicked: function(path) {
-+            root._visible = false;
-+            root.picked(path);
-+        }
-+        onVisibleChanged: {
-+            if (!visible && root._visible)
-+                root._visible = false;
-+        }
++    function ensureComponent() {
++        if (!winComponent)
++            winComponent = Qt.createComponent("FileManagerWindow.qml");
++        return winComponent;
 +    }
 +
-+    Connections {
-+        target: win
-+        function onVisibleChanged() {
-+            if (!win.visible)
-+                root._visible = false;
++    function show(path, pickMode, resultFile) {
++        const comp = ensureComponent();
++        if (!comp || comp.status !== Component.Ready) {
++            console.warn("dmsfilemanager: window component failed", comp ? comp.errorString() : "null");
++            return "ERROR";
 +        }
++        if (win) {
++            win.destroy();
++            win = null;
++        }
++        root._lastPath = path || "";
++        win = comp.createObject(root, {
++            "startPath": path || "",
++            "pickMode": pickMode,
++            "resultFile": resultFile || ""
++        });
++        if (!win) {
++            console.warn("dmsfilemanager: could not create window");
++            return "ERROR";
++        }
++        win.picked.connect(function(p) {
++            root.picked(p);
++        });
++        win.closed.connect(function() {
++            const dying = win;
++            win = null;
++            Qt.callLater(function() { if (dying) dying.destroy(); });
++        });
++        win.visible = true;
++        if (typeof win.requestActivate === "function")
++            win.requestActivate();
++        return "SUCCESS";
 +    }
 +
 +    IpcHandler {
 +        target: "dmsFileManager"
 +
 +        function open(path: string): string {
-+            root._path = path || "";
-+            root._pick = false;
-+            root._resultFile = "";
-+            root._visible = true;
-+            if (typeof win.requestActivate === "function")
-+                win.requestActivate();
-+            return "SUCCESS";
++            return root.show(path, false, "");
 +        }
 +
 +        function pick(path: string, resultFile: string): string {
-+            root._path = path || "";
-+            root._pick = true;
-+            root._resultFile = resultFile || "";
-+            root._visible = true;
-+            if (typeof win.requestActivate === "function")
-+                win.requestActivate();
-+            return "SUCCESS";
++            return root.show(path, true, resultFile);
++        }
++
++        function status(): string {
++            return JSON.stringify({
++                "visible": root.win !== null && root.win.visible,
++                "path": root._lastPath,
++                "pick": root.win !== null ? root.win.pickMode : false
++            });
 +        }
 +
 +        function close(): string {
-+            root._visible = false;
++            if (root.win)
++                root.win.visible = false;
 +            return "SUCCESS";
 +        }
 +    }
 +}
 diff --git a/FileManagerWindow.qml b/FileManagerWindow.qml
 new file mode 100644
-index 0000000..f4bcd14
+index 0000000..aaf1b91
 --- /dev/null
 +++ b/FileManagerWindow.qml
-@@ -0,0 +1,47 @@
+@@ -0,0 +1,61 @@
 +import QtQuick
 +import Quickshell
 +import qs.Common
@@ -150,7 +162,7 @@ index 0000000..f4bcd14
 +DFloatingWindow {
 +    id: win
 +
-+    title: root.pickMode ? "Select a file" : "Files"
++    title: win.pickMode ? "Select a file" : "Files"
 +    implicitWidth: 1100
 +    implicitHeight: 720
 +    minimumSize: Qt.size(560, 380)
@@ -160,8 +172,22 @@ index 0000000..f4bcd14
 +    property bool pickMode: false
 +    property string resultFile: ""
 +    signal picked(string path)
++    signal closed()
++    property bool _picked: false
++
++    function writeResult(value) {
++        if (win.resultFile !== "")
++            Quickshell.execDetached(["sh", "-c", 'printf %s "$1" > "$2"', "_", value, win.resultFile]);
++    }
 +
 +    onVisibleChanged: {
++        if (!visible) {
++            if (!_picked && resultFile !== "")
++                writeResult("__CANCEL__");
++            closed();
++        }
++        if (visible)
++            _picked = false;
 +        if (visible && startPath !== "")
 +            Qt.callLater(function() { browser.navigateToFolder(startPath, false); });
 +    }
@@ -175,8 +201,8 @@ index 0000000..f4bcd14
 +        pickMode: win.pickMode
 +
 +        onPathPicked: function(path) {
-+            if (win.resultFile !== "")
-+                Quickshell.execDetached(["sh", "-c", 'printf %s "$1" > "$2"', "_", path, win.resultFile]);
++            win._picked = true;
++            win.writeResult(path);
 +            win.picked(path);
 +            win.visible = false;
 +        }

@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.desktop.dms
+Exec=/home/amir1330/.local/bin/dms-portal-backend

@@ -46,3 +46,21 @@ hl.window_rule({ match = { class = "^(dev.duxlabs.shell)$", title = "^(Files|Sel
 - файловый пикер: пока нет — нужен отдельный portal-backend
   (`org.freedesktop.impl.portal.FileChooser`), который вызывает
   `dms ipc call dmsFileManager pick`.
+
+## File picker (portal backend)
+
+`dotfiles/dms-portal/` содержит:
+
+- `.local/bin/dms-portal-backend` — `org.freedesktop.impl.portal.desktop.dms`
+  (FileChooser), вызывает `dms ipc call dmsFileManager pick`;
+- `.local/share/xdg-desktop-portal/portals/dms.portal`;
+- `.local/share/dbus-1/services/...service`;
+- `.config/systemd/user/dms-portal-backend.service` (включён в graphical-session).
+
+`portals.conf`: `org.freedesktop.impl.portal.FileChooser=dms`.
+
+Проверено: `FileChooser.OpenFile` → окно DMS → выбор файла → ответ
+`(0, {"uris": ["file:///..."]})`. Esc/закрытие → `(1, {})`.
+
+Ограничение: `SaveFile`/`SaveFiles` и `directory=true` пока используют тот же
+выбор файла (новое имя не вводится).

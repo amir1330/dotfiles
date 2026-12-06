@@ -57,6 +57,7 @@ hl.config({
 
 -- Hard cuts make fullscreen toggle flash the wallpaper for one frame
 -- (bar hides before the window covers it). 80ms fade instead.
+hl.animation({ leaf = "global", enabled = false })
 hl.animation({ leaf = "windows", enabled = true, speed = 0.8, bezier = "default" })
 hl.animation({ leaf = "layers", enabled = true, speed = 0.8, bezier = "default" })
 hl.animation({ leaf = "windowsIn", enabled = false })

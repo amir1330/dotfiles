@@ -1,0 +1,11 @@
+--- a.qml	2026-12-06 22:58:16.985502584 +0500
++++ b.qml	2026-12-06 22:58:16.986309838 +0500
+@@ -52,7 +52,7 @@
+             return;
+         const now = Date.now();
+         // Qt Wayland negates finger deltas; natural scrolling flips them back and reports inverted
+-        const delta = (event.inverted ? event.pixelDelta.x : -event.pixelDelta.x) * Scroll.touchpadSpeed;
++        const delta = -event.pixelDelta.x * Scroll.touchpadSpeed;
+         travel += delta;
+         drift += event.pixelDelta.y * Scroll.touchpadSpeed;
+         samples = samples.filter(s => now - s.time < Scroll.velocitySampleWindowMs).concat({

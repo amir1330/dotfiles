@@ -1,7 +1,8 @@
-## 2026-12-06 — промпт starship в цветах DMS
+## 2026-12-06 — переезд на Hyprland (экосистема, без sway-скриптов)
 
-- Промпт был жёстко gruvbox: fish брал `~/.local/state/gruvbox/current/starship.toml`, палитра `gruvbox_dark`.
-- `dotfiles/scripts/dms-starship-sync.py` читает `~/.cache/dms/dms-colors.json` (mode + colors[mode]) и генерирует `~/.cache/dms/starship.toml`: сегменты на primary/secondary/tertiary/primary_container/surface-container, текст через `on_*`, палитра `dms`. Пропускает запись, если контент не изменился.
-- fish `config.fish`: `STARSHIP_CONFIG` → `~/.cache/dms/starship.toml` (fallback на старый gruvbox).
-- systemd user timer `dms-starship-sync.timer` (10 c) — рядом с `dms-wallpaper-sync.timer`.
+- Hyprland 0.57: `.conf` больше нет, конфиг `~/.config/hypr/hyprland.lua` (Lua API `hl.*`). Пакет 0.57.2-2 в extra; ещё не установлен.
+- `dotfiles/hypr/` (stow): `hyprland.lua` (без анимаций/скруглений/блюра, gaps 6/0, border 4, us/ru, жесты 3-4 пальца через `hl.gesture`), `hypridle.conf` (lock перед сном, без idle-автолока), `hyprlock.conf`, `hyprpaper.conf`.
+- Никаких sway-скриптов: лок — hyprlock, сон/крышка — logind `HandleLidSwitch=suspend` + hypridle, свет — hyprsunset, выход — hyprshutdown, раскладка — `hyprctl switchxkblayout`, воркспейсы — `hl.dsp.focus`.
+- `dotfiles/scripts/switch-to-hyprland.sh` (пакеты + greetd `--sessions ... --cmd Hyprland` + lid suspend) и `rollback-to-sway.sh`. Требуют пароль sudo.
+- Lua-ключи — через подчёркивания (`tap_to_click`), иначе syntax error. Проверено `luac -p`.
 

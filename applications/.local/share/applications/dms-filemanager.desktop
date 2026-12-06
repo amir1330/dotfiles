@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+GenericName=File Manager
+Comment=Browse files with the DMS file manager
+Exec=dms ipc call dmsFileManager open %f
+Icon=folder
+Terminal=false
+MimeType=inode/directory;
+Categories=System;FileManager;Utility;
+Keywords=files;folders;browse;
+StartupNotify=false

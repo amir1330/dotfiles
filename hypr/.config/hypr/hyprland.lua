@@ -169,6 +169,7 @@ hl.bind(mod .. " + CTRL + equal", hl.dsp.exec_cmd("dms ipc call brightness incre
 
 -- window rules ---------------------------------------------------------
 hl.window_rule({ match = { title = "^Quick Capture$" }, float = true, center = true, border_size = 0 })
+hl.window_rule({ match = { class = "^(dev.duxlabs.shell)$", title = "^(Files|Select a file)$" }, float = true, center = true, size = "1100 720" })
 hl.window_rule({ match = { title = "^Keybinds$" }, float = true, center = true })
 hl.window_rule({ match = { class = "^(org.gnome.Characters)$" }, float = true })
 hl.window_rule({ match = { class = "^(galculator)$" }, float = true })

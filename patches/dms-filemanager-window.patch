@@ -1,0 +1,222 @@
+diff --git a/DmsFileManager.qml b/DmsFileManager.qml
+index 0d86a0b..e2dc6fd 100644
+--- a/DmsFileManager.qml
++++ b/DmsFileManager.qml
+@@ -20,6 +20,13 @@ DesktopPluginComponent {
+     id: root
+ 
+     property bool acceptsKeyboardFocus: true
++    property string startPath: ""
++    onStartPathChanged: {
++        if (root.startPath !== "")
++            Qt.callLater(function() { root.navigateToFolder(root.startPath, false); });
++    }
++    property bool pickMode: false
++    signal pathPicked(string path)
+     property bool _previewBusy: false
+ 
+     // In-plugin notification pill (empty trash progress/result etc.)
+@@ -754,6 +761,10 @@ DesktopPluginComponent {
+ 
+     // Wrapper for file execution — avoids needing Quickshell import in delegates
+     function execFile(filePath) {
++        if (root.pickMode) {
++            root.pathPicked(root._cleanPath(String(filePath)));
++            return;
++        }
+         let clean = root._cleanPath(filePath);
+         if (clean.endsWith(".AppImage") || clean.endsWith(".appimage")) {
+             Quickshell.execDetached([clean]);
+@@ -934,7 +945,9 @@ DesktopPluginComponent {
+         }
+     }
+ 
+-    function navigateToFolder(folderPath) {
++    function navigateToFolder(folderPath, persist) {
++        if (persist === undefined)
++            persist = true;
+         let cleanPath = root._cleanPath(String(folderPath));
+         // Strip trailing slash for clean display name
+         if (cleanPath.length > 1 && cleanPath.charAt(cleanPath.length - 1) === '/')
+@@ -952,7 +965,7 @@ DesktopPluginComponent {
+         }
+         let url = cleanPath.startsWith("file://") ? cleanPath : "file://" + cleanPath;
+         folderModel.folder = Qt.resolvedUrl(url);
+-        if (pluginService) {
++        if (pluginService && persist) {
+             pluginService.savePluginData(pluginId, "customFolderPath", cleanPath);
+             pluginService.savePluginData(pluginId, "folderType", "custom");
+         }
+@@ -1490,6 +1503,8 @@ DesktopPluginComponent {
+     }
+     Component.onCompleted: {
+         buildFolderDropdownModel();
++        if (root.startPath !== "")
++            Qt.callLater(function() { root.navigateToFolder(root.startPath, false); });
+         _applyPluginLanguage(pluginLanguage);
+         _restartIdleTimer();
+         if (root.folderType === "trash")
+diff --git a/FileManagerDaemon.qml b/FileManagerDaemon.qml
+new file mode 100644
+index 0000000..3577267
+--- /dev/null
++++ b/FileManagerDaemon.qml
+@@ -0,0 +1,73 @@
++import QtQuick
++import Quickshell
++import Quickshell.Io
++import qs.Common
++import qs.Services
++import qs.Modules.Plugins
++
++PluginComponent {
++    id: root
++
++    pluginId: "dmsfilemanager"
++    pluginService: PluginService
++
++    property string _path: ""
++    property bool _visible: false
++    property bool _pick: false
++    property string _resultFile: ""
++
++    signal picked(string path)
++
++    FileManagerWindow {
++        id: win
++        visible: root._visible
++        startPath: root._path
++        pickMode: root._pick
++        resultFile: root._resultFile
++        onPicked: function(path) {
++            root._visible = false;
++            root.picked(path);
++        }
++        onVisibleChanged: {
++            if (!visible && root._visible)
++                root._visible = false;
++        }
++    }
++
++    Connections {
++        target: win
++        function onVisibleChanged() {
++            if (!win.visible)
++                root._visible = false;
++        }
++    }
++
++    IpcHandler {
++        target: "dmsFileManager"
++
++        function open(path: string): string {
++            root._path = path || "";
++            root._pick = false;
++            root._resultFile = "";
++            root._visible = true;
++            if (typeof win.requestActivate === "function")
++                win.requestActivate();
++            return "SUCCESS";
++        }
++
++        function pick(path: string, resultFile: string): string {
++            root._path = path || "";
++            root._pick = true;
++            root._resultFile = resultFile || "";
++            root._visible = true;
++            if (typeof win.requestActivate === "function")
++                win.requestActivate();
++            return "SUCCESS";
++        }
++
++        function close(): string {
++            root._visible = false;
++            return "SUCCESS";
++        }
++    }
++}
+diff --git a/FileManagerWindow.qml b/FileManagerWindow.qml
+new file mode 100644
+index 0000000..f4bcd14
+--- /dev/null
++++ b/FileManagerWindow.qml
+@@ -0,0 +1,47 @@
++import QtQuick
++import Quickshell
++import qs.Common
++import qs.Services
++import qs.Widgets
++
++DFloatingWindow {
++    id: win
++
++    title: root.pickMode ? "Select a file" : "Files"
++    implicitWidth: 1100
++    implicitHeight: 720
++    minimumSize: Qt.size(560, 380)
++    color: Theme.surfaceContainer
++
++    property string startPath: ""
++    property bool pickMode: false
++    property string resultFile: ""
++    signal picked(string path)
++
++    onVisibleChanged: {
++        if (visible && startPath !== "")
++            Qt.callLater(function() { browser.navigateToFolder(startPath, false); });
++    }
++
++    DmsFileManager {
++        id: browser
++        anchors.fill: parent
++        pluginId: "dmsfilemanager"
++        pluginService: PluginService
++        startPath: win.startPath
++        pickMode: win.pickMode
++
++        onPathPicked: function(path) {
++            if (win.resultFile !== "")
++                Quickshell.execDetached(["sh", "-c", 'printf %s "$1" > "$2"', "_", path, win.resultFile]);
++            win.picked(path);
++            win.visible = false;
++        }
++    }
++
++    Shortcut {
++        sequence: "Escape"
++        context: Qt.WindowShortcut
++        onActivated: win.visible = false
++    }
++}
+diff --git a/plugin.json b/plugin.json
+index f55860d..49476dd 100644
+--- a/plugin.json
++++ b/plugin.json
+@@ -4,11 +4,22 @@
+   "description": "File Manager For DMS",
+   "version": "1.0.11",
+   "author": "Suruibin",
+-  "type": "desktop",
+-  "capabilities": ["desktop-widget"],
++  "type": "composite",
++  "capabilities": [
++    "desktop-widget",
++    "daemon"
++  ],
+   "component": "./DmsFileManager.qml",
+   "icon": "folder",
+   "settings": "./DmsFileManagerSettings.qml",
+   "requires_dms": ">=1.2.0",
+-  "permissions": ["settings_read", "settings_write", "shell_execute"]
+-}
++  "permissions": [
++    "settings_read",
++    "settings_write",
++    "shell_execute"
++  ],
++  "components": {
++    "widget": "./DmsFileManager.qml",
++    "daemon": "./FileManagerDaemon.qml"
++  }
++}
+\ No newline at end of file

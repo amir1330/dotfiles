@@ -1,6 +1,6 @@
-## 2026-12-06 — mod+F мигание
+## 2026-12-06 — OpenCode colors, отступы, анимации
 
-- Симптом: при fullscreen на один кадр виден фон, т.к. Hyprland прячет top-layer (DMS bar) раньше, чем окно занимает его место; плюс клиенты (Electron) мигают при ресайзе.
-- Решение: анимации включены мастером, но все leaf'ы выключены, кроме `windows` и `layers` со speed 0.8 (80 мс, default bezier) — сглаживает переход. `windowsIn/Out`, `workspaces`, `fade`, `border`, `zoomFactor` — off.
-- Альтернатива, если 80 мс не устраивает: `hl.dsp.window.fullscreen({ mode = "maximized" })` (бар не прячется, но не edge-to-edge).
+- «Чёрный экран и блёклые цвета» в OpenCode на fullscreen — авто-переключение HDR/профиля монитора: выключены `render:cm_auto_hdr=0`, `render:send_content_type=false` (плюс ctm_animation=0). Анимации снова полностью off (`animations.enabled=false`, без leaf-исключений).
+- Отступы: `border_size=0`, `gaps_out=4`, `gaps_in=2` → визуально 4 px и по краям, и между окнами (Hyprland считает gaps_in на сторону), как spacing бара DMS.
+- DMS bar сам не ресайзится: layer `dms:bar` всегда 1920x42, alpha 1, autoHide/hideOnFullscreen=false. На fullscreen его прячет Hyprland (top layers), не DMS.
 

@@ -1,6 +1,7 @@
-## 2026-12-06 — свайп воркспейсов без слайда; Hex HUD
+## 2026-12-06 — свайп воркспейсов: libinput-gestures
 
-- Свайп снова включён, но через `hl.gesture` с lua-функциями (`action = ws_next/ws_prev`, `hl.dsp.focus({workspace="e+1"})`), а не `action="workspace"` — нет 1:1 перетаскивания, переключение по завершении жеста. 3 и 4 пальца, left/right.
-- Hex: overlay пропал из-за зависшего `hex.service` («rune: still quitting 888000 ms...») после смены сессии; HUD был layer `hex-hud`. Рестарт сервиса починил, HUD виден (проверено `hyprctl layers` + скрин). Добавил `systemctl --user restart hex.service` в hyprland.start.
-- Если lua-action жест не сработает (Hyprland может игнорировать function-action), fallback — libinput-gestures с `hyprctl dispatch workspace`.
+- `hl.gesture` с lua-function action в 0.57.2 не срабатывал (нативный `action="workspace"` работает, но даёт 1:1 слайд). Перешли на libinput-gestures.
+- `~/.config/libinput-gestures/hypr.conf`: swipe left/right 3/4 пальца → `hyprctl dispatch workspace e±1`. Без анимации.
+- Запуск в `hyprland.start`: `pkill -f '^python3 /usr/bin/libinput-gestures' ; setsid libinput-gestures -c ...` (pkill -x не матчит python-скрипт; `-f` без якоря убивал свой же sh).
+- Демон читает тачпад (лог с `PYTHONUNBUFFERED=1`), но фактический свайп ещё не подтверждён пользователем.
 

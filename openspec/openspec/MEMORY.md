@@ -1,6 +1,7 @@
-## 2026-12-07 — mod+space на экране блокировки DMS
+## 2026-12-07 — nvim по палитре DMS
 
-- Причина: пока фокус в поле пароля DMS lock, Hyprland не получает `SUPER+Space` (печатаемые клавиши уходят в TextInput), поэтому бинд не срабатывал. F-клавиши при этом доходят (проверено).
-- Исправление: в `Modules/Lock/Widgets/LockAuthWidget.qml` в `handleKey` добавлен перехват `Qt.MetaModifier + Qt.Key_Space` → `KeyboardLayoutService.cycle()`; плюс сам бинд в hyprland.lua помечен `locked = true`. Патч: `dotfiles/patches/dms-lock-layout-switch.patch`.
-- Проверено на живой блокировке DMS: Russian → English по Super+Space. После обновления DMS патч переприменять.
+- Раньше nvim использовал gruvbox + watcher на старый `~/.cache/current-theme`. Теперь: плагин `duxlabs-dev/base46`, `colorscheme dms`, lualine theme `dms`.
+- DMS-шаблон `matugen/templates/neovim-colors.lua` генерирует `~/.config/nvim/colors/dms.lua` (шимы: требует base46, подставляет `source_color`/`background` и сам перечитывается). Автоматический matugen-worker DMS этот шаблон пропускает, поэтому `dms-app-colors-sync.py` сам рендерит его из `dms-colors.json` (`sync_neovim`), плюс lualine-файл.
+- `~/.config/nvim` — stow-пакет `dotfiles/nvim`; generated `colors/`, `lua/lualine/themes/`, `lazy-lock.json` в .gitignore.
+- Проверено: смена обоев меняет seed/background в dms.lua, nvim перекрашивается без рестарта.
 

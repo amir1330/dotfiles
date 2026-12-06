@@ -25,7 +25,7 @@ fi
 hypr() { hyprctl "$@" >/dev/null 2>&1 || true; }
 kbd_wake() { sudo -n "$KBD_WAKE" "$1" >/dev/null 2>&1 || true; }
 dpms() { hyprctl dispatch "hl.dsp.dpms(\"$1\")" >/dev/null 2>&1 || true; }
-stop_timer() { systemctl --user stop "$TIMER.timer" 2>/dev/null || true; }
+stop_timer() { systemctl --user stop "$TIMER.timer" "$TIMER.service" 2>/dev/null || true; }
 
 lock_now() {
     loginctl lock-session 2>/dev/null || true

@@ -1,7 +1,6 @@
-## 2026-12-06 — Hyprland 0.57: hyprctl dispatch теперь Lua
+## 2026-12-06 — mod+F мигание
 
-- В 0.57 `hyprctl dispatch <args>` парсит аргумент как `hl.dispatch(<args>)`; старые строки (`dispatch workspace e+1`, `dispatch movewindow l`) падают с Lua-ошибкой.
-- Правильно: `hyprctl dispatch 'hl.dsp.focus({ workspace = "r+1" })'`, `hl.dsp.window.move({direction="left"})`, `hl.dsp.layout("togglesplit")`, `hl.dsp.window.pseudo()`, `hl.dsp.group.toggle()/next()`.
-- libinput-gestures/hypr.conf переписан на Lua-dispatch; свайп 3/4 пальца влево/вправо → r±1, без анимации.
-- Все бинды movewindow/togglesplit/pseudo/group переведены на `hl.dsp.*` в hyprland.lua.
+- Симптом: при fullscreen на один кадр виден фон, т.к. Hyprland прячет top-layer (DMS bar) раньше, чем окно занимает его место; плюс клиенты (Electron) мигают при ресайзе.
+- Решение: анимации включены мастером, но все leaf'ы выключены, кроме `windows` и `layers` со speed 0.8 (80 мс, default bezier) — сглаживает переход. `windowsIn/Out`, `workspaces`, `fade`, `border`, `zoomFactor` — off.
+- Альтернатива, если 80 мс не устраивает: `hl.dsp.window.fullscreen({ mode = "maximized" })` (бар не прячется, но не edge-to-edge).
 

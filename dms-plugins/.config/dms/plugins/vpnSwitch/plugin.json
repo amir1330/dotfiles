@@ -1,0 +1,14 @@
+{
+  "id": "vpnSwitch",
+  "name": "VPN Switch",
+  "description": "Switch between AmneziaWG, Hysteria2 and off from the control center. Only one tunnel runs at a time.",
+  "version": "1.0.0",
+  "author": "amir1330",
+  "type": "composite",
+  "capabilities": ["control-center", "desktop-widget"],
+  "icon": "vpn_lock",
+  "components": {
+    "widget": "./VpnWidget.qml"
+  },
+  "requires_dms": ">=2.0.0"
+}

@@ -143,14 +143,17 @@ def sync_pywalfox(palette, mode, dark):
             "cursor": c("primary"),
         },
         "colors": {
-            "color0": c("background"),
+            # Pywalfox uses different palette indices per template: the light
+            # template takes text from color0 and derives the background from
+            # color7, so color0 must stay dark in light mode.
+            "color0": c("on_surface") if not dark else c("background"),
             "color1": c("surface_container_highest"),
             "color2": c("surface_container_lowest"),
             "color3": c("primary"),
             "color4": c("tertiary"),
             "color5": c("secondary"),
             "color6": c("on_tertiary"),
-            "color7": c("surface_dim"),
+            "color7": c("surface") if not dark else c("surface_dim"),
             "color8": c("on_secondary"),
             "color9": c("error_container"),
             "color10": c("primary"),
@@ -171,6 +174,8 @@ def sync_pywalfox(palette, mode, dark):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write(text)
+        subprocess.run(["pywalfox", "dark" if dark else "light"], check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         subprocess.run(["pywalfox", "update"], check=False,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

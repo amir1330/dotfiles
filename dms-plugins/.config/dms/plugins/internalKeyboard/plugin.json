@@ -1,0 +1,12 @@
+{
+  "id": "internalKeyboard",
+  "name": "Internal Keyboard",
+  "description": "Toggle the laptop's internal keyboard on/off from the bar (useful when an external keyboard sits on top).",
+  "version": "1.0.0",
+  "author": "amir1330",
+  "type": "widget",
+  "capabilities": ["dankbar-widget"],
+  "component": "./KeyboardWidget.qml",
+  "icon": "keyboard",
+  "requires_dms": ">=2.0.0"
+}

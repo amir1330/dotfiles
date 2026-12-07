@@ -5,6 +5,7 @@
 - Firefox: generates plain CSS variables (no -moz-pref media gate) from
   ~/.cache/dms/dms-colors.json, imported by userChrome.css.
 """
+import glob
 import hashlib
 import json
 import os
@@ -153,7 +154,7 @@ def sync_pywalfox(palette, mode, dark):
             "color4": c("tertiary"),
             "color5": c("secondary"),
             "color6": c("on_tertiary"),
-            "color7": c("surface") if not dark else c("surface_dim"),
+            "color7": "#c8c2ba" if not dark else c("surface_dim"),
             "color8": c("on_secondary"),
             "color9": c("error_container"),
             "color10": c("primary"),
@@ -383,7 +384,13 @@ def reload_running_apps(dark):
     gset("color-scheme", other)
     time.sleep(0.05)
     gset("color-scheme", target)
-    # kitty reloads its config on SIGUSR1
+    # kitty: push the new palette into every running instance immediately
+    kitty_colors = os.path.join(HOME, ".config/kitty/dank-theme.conf")
+    for sock in glob.glob("/tmp/kitty-*"):
+        subprocess.run(["kitty", "@", "--to", "unix:" + sock, "set-colors",
+                        "--all", "--configured", kitty_colors], check=False,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # fallback for older kitty / no remote control
     subprocess.run(["pkill", "-USR1", "-x", "kitty"], check=False,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

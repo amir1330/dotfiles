@@ -1,0 +1,31 @@
+#!/bin/bash
+# internal-kbd — bind/unbind the internal AT keyboard (i8042 serio0).
+# Usage: internal-kbd on|off|toggle|status
+SERIO=serio0
+DIR=/sys/bus/serio/drivers/atkbd
+case "${1:-status}" in
+  on)
+    if [ ! -e "/sys/bus/serio/devices/$SERIO/driver" ]; then
+      echo -n "$SERIO" > "$DIR/bind" 2>/dev/null
+    fi
+    ;;
+  off)
+    if [ -e "/sys/bus/serio/devices/$SERIO/driver" ]; then
+      echo -n "$SERIO" > "$DIR/unbind" 2>/dev/null
+    fi
+    ;;
+  toggle)
+    if [ -e "/sys/bus/serio/devices/$SERIO/driver" ]; then
+      echo -n "$SERIO" > "$DIR/unbind" 2>/dev/null
+    else
+      echo -n "$SERIO" > "$DIR/bind" 2>/dev/null
+    fi
+    ;;
+  status)
+    [ -e "/sys/bus/serio/devices/$SERIO/driver" ] && echo on || echo off
+    ;;
+  *)
+    echo "usage: internal-kbd on|off|toggle|status" >&2
+    exit 2
+    ;;
+esac

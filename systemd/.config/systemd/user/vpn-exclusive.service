@@ -1,0 +1,12 @@
+[Unit]
+Description=Stop Hysteria (sing-box) when AmneziaWG connects
+After=NetworkManager.service
+
+[Service]
+Type=simple
+ExecStart=%h/dotfiles/scripts/vpn-exclusive-watch
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

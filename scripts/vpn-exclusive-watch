@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Keep VPN exclusive at the user level: when the NetworkManager AmneziaWG
+# connection is active, stop sing-box (Hysteria2). No root needed — stopping
+# sing-box is authorised by the polkit rule for the desktop user.
+while true; do
+    if nmcli -t -f TYPE,NAME connection show --active 2>/dev/null | grep -qx 'vpn:AmneziaWG'; then
+        if systemctl is-active --quiet sing-box; then
+            systemctl stop sing-box >/dev/null 2>&1 || true
+        fi
+    fi
+    sleep 2
+done

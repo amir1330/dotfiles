@@ -12,14 +12,10 @@ PluginComponent {
     layerNamespacePlugin: "vpn-switch"
 
     property string mode: "off"
-    readonly property var options: [
-        { id: "awg", label: "AmneziaWG", icon: "vpn_lock", hint: "Full tunnel via 10.8.0.2, DNS filter 10.8.0.1" },
-        { id: "hysteria", label: "Hysteria2", icon: "bolt", hint: "sing-box tun0, DNS via AdGuard Family" },
-        { id: "off", label: "Off", icon: "vpn_key_off", hint: "No tunnel, direct connection" }
-    ]
+    readonly property bool active: mode === "hysteria"
 
     popoutWidth: 320
-    popoutHeight: 250
+    popoutHeight: 210
 
     function refresh(): void {
         statusProc.running = true;
@@ -31,21 +27,8 @@ PluginComponent {
         refreshTimer.restart();
     }
 
-    function cycle(): void {
-        if (mode === "awg")
-            setMode("hysteria");
-        else if (mode === "hysteria")
-            setMode("off");
-        else
-            setMode("awg");
-    }
-
-    function labelFor(m): string {
-        if (m === "awg")
-            return "AmneziaWG";
-        if (m === "hysteria")
-            return "Hysteria2";
-        return "Off";
+    function toggle(): void {
+        setMode(active ? "off" : "hysteria");
     }
 
     Process {
@@ -54,7 +37,7 @@ PluginComponent {
         stdout: StdioCollector {
             onStreamFinished: {
                 const t = text.trim();
-                if (t === "awg" || t === "hysteria" || t === "off")
+                if (t === "hysteria" || t === "off")
                     root.mode = t;
             }
         }
@@ -73,12 +56,12 @@ PluginComponent {
         onTriggered: root.refresh()
     }
 
-    ccWidgetIcon: root.mode === "awg" ? "vpn_lock" : (root.mode === "hysteria" ? "bolt" : "vpn_key_off")
-    ccWidgetPrimaryText: "VPN"
-    ccWidgetSecondaryText: root.labelFor(root.mode)
-    ccWidgetIsActive: root.mode !== "off"
+    ccWidgetIcon: root.active ? "bolt" : "vpn_key_off"
+    ccWidgetPrimaryText: "Hysteria"
+    ccWidgetSecondaryText: root.active ? "On" : "Off"
+    ccWidgetIsActive: root.active
 
-    onCcWidgetToggled: root.cycle()
+    onCcWidgetToggled: root.toggle()
 
     Component.onCompleted: refresh()
 
@@ -87,9 +70,9 @@ PluginComponent {
             spacing: Theme.spacingXXS
 
             DIcon {
-                name: root.mode === "awg" ? "vpn_lock" : (root.mode === "hysteria" ? "bolt" : "vpn_key_off")
+                name: root.active ? "bolt" : "vpn_key_off"
                 size: root.iconSize
-                color: root.mode !== "off" ? Theme.primary : Theme.surfaceVariantText
+                color: root.active ? Theme.primary : Theme.surfaceVariantText
             }
         }
     }
@@ -97,59 +80,41 @@ PluginComponent {
     popoutContent: Component {
         Column {
             width: parent.width
-            spacing: Theme.spacingS
+            spacing: Theme.spacingM
 
             StyledText {
                 width: parent.width
-                text: "VPN: " + root.labelFor(root.mode)
+                text: root.active ? "Hysteria2: On" : "Hysteria2: Off"
                 font.pixelSize: Theme.fontSizeLarge
                 font.weight: Theme.fontWeightMedium
                 color: Theme.surfaceText
             }
 
-            Repeater {
-                model: root.options
+            Rectangle {
+                width: parent.width
+                height: 46
+                radius: 0
+                color: root.active ? Theme.primary : Theme.surfaceContainerHigh
 
-                Rectangle {
-                    width: parent.width
-                    height: 44
-                    radius: 0
-                    color: root.mode === modelData.id ? Theme.primary : Theme.surfaceContainerHigh
+                StyledText {
+                    anchors.centerIn: parent
+                    text: root.active ? "Turn Hysteria2 off" : "Turn Hysteria2 on"
+                    font.pixelSize: Theme.fontSizeMedium
+                    font.weight: Theme.fontWeightMedium
+                    color: root.active ? Theme.onPrimary : Theme.surfaceText
+                }
 
-                    Row {
-                        anchors.fill: parent
-                        anchors.leftMargin: Theme.spacingM
-                        anchors.rightMargin: Theme.spacingM
-                        spacing: Theme.spacingS
-
-                        DIcon {
-                            anchors.verticalCenter: parent.verticalCenter
-                            name: modelData.icon
-                            size: 18
-                            color: root.mode === modelData.id ? Theme.onPrimary : Theme.surfaceText
-                        }
-
-                        StyledText {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: modelData.label
-                            font.pixelSize: Theme.fontSizeMedium
-                            font.weight: Theme.fontWeightMedium
-                            color: root.mode === modelData.id ? Theme.onPrimary : Theme.surfaceText
-                        }
-                    }
-
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.setMode(modelData.id)
-                    }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.toggle()
                 }
             }
 
             StyledText {
                 width: parent.width
                 wrapMode: Text.WordWrap
-                text: "Only one tunnel at a time. AmneziaWG filters adult/malware domains through the server resolver; Hysteria2 uses AdGuard Family."
+                text: "AmneziaWG lives in the built-in VPN tile (NetworkManager). Turning Hysteria2 on disconnects AmneziaWG first."
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.surfaceVariantText
             }

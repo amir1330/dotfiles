@@ -1,35 +1,35 @@
 #!/usr/bin/env bash
-# vpn-mode — switch between AmneziaWG, Hysteria2 (sing-box) and off.
-# No sudo: unit control is authorised for the local user by
-# /etc/polkit-1/rules.d/50-vpn-switch.rules.
+# vpn-mode — Hysteria2 (sing-box) switch.
+# AmneziaWG is managed by NetworkManager and appears in the built-in VPN widget.
+# No sudo: unit control is authorised by
+# /etc/polkit-1/rules.d/50-vpn-switch.rules, NM control needs no auth for the
+# active local session.
 set -u
 
 state() {
-  if systemctl is-active --quiet awg-quick@awg0; then echo "awg"; else
-    if systemctl is-active --quiet sing-box; then echo "hysteria"; else echo "off"; fi
-  fi
+  if systemctl is-active --quiet sing-box; then echo "hysteria"; else echo "off"; fi
 }
 
 case "${1:-status}" in
-  awg)
-    systemctl stop sing-box >/dev/null 2>&1 || true
-    systemctl start awg-quick@awg0
-    echo "awg"
-    ;;
   hysteria)
-    systemctl stop awg-quick@awg0 >/dev/null 2>&1 || true
+    nmcli connection down AmneziaWG >/dev/null 2>&1 || true
     systemctl start sing-box
     echo "hysteria"
     ;;
   off)
-    systemctl stop awg-quick@awg0 >/dev/null 2>&1 || true
     systemctl stop sing-box >/dev/null 2>&1 || true
     echo "off"
+    ;;
+  awg)
+    systemctl stop sing-box >/dev/null 2>&1 || true
+    nmcli connection up AmneziaWG
+    echo "awg"
     ;;
   status)
     state
     ;;
   *)
-    echo "usage: vpn-mode {awg|hysteria|off|status}" >&2; exit 2
+    echo "usage: vpn-mode {hysteria|off|awg|status}" >&2
+    exit 2
     ;;
 esac

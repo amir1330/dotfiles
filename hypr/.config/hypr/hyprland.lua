@@ -179,3 +179,4 @@ hl.window_rule({ match = { class = "^(Windscribe)$" }, float = true })
 
 -- DMS layers: no animations (global animations are off anyway)
 hl.layer_rule({ match = { namespace = "^(dms|dms:.*)$" }, no_anim = true })
+require("dms.outputs")

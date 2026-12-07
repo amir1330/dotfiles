@@ -1,7 +1,6 @@
-## 2026-12-07 — nvim по палитре DMS
+## 2026-12-07 — Firefox: правильный текст в светлой теме
 
-- Раньше nvim использовал gruvbox + watcher на старый `~/.cache/current-theme`. Теперь: плагин `duxlabs-dev/base46`, `colorscheme dms`, lualine theme `dms`.
-- DMS-шаблон `matugen/templates/neovim-colors.lua` генерирует `~/.config/nvim/colors/dms.lua` (шимы: требует base46, подставляет `source_color`/`background` и сам перечитывается). Автоматический matugen-worker DMS этот шаблон пропускает, поэтому `dms-app-colors-sync.py` сам рендерит его из `dms-colors.json` (`sync_neovim`), плюс lualine-файл.
-- `~/.config/nvim` — stow-пакет `dotfiles/nvim`; generated `colors/`, `lua/lualine/themes/`, `lazy-lock.json` в .gitignore.
-- Проверено: смена обоев меняет seed/background в dms.lua, nvim перекрашивается без рестарта.
+- Pywalfox light-шаблон берёт текст из `color0`, а фон выводит из `color7`. Мы клали в `color0` светлый surface → текст был почти белым на светлом фоне (сайдбар/тулбар).
+- В `sync_pywalfox`: в light-режиме `color0 = on_surface` (тёмный), `color7 = surface` (светлый); в dark — наоборот (`color0=background`, `color7=surface_dim`). Плюс синк теперь вызывает `pywalfox light|dark` перед `pywalfox update`, чтобы тема совпадала с режимом DMS.
+- Итог: в light UI серый фон Pywalfox + тёмный читаемый текст; в dark — тёмный фон + светлый текст. Проверено скриншотами.
 

@@ -46,6 +46,13 @@ PluginComponent {
         onTriggered: root.refresh()
     }
 
+    ccWidgetIcon: root.kbdOn ? "keyboard" : "keyboard_hide"
+    ccWidgetPrimaryText: "Internal keyboard"
+    ccWidgetSecondaryText: root.kbdOn ? "Enabled" : "Disabled"
+    ccWidgetIsActive: root.kbdOn
+
+    onCcWidgetToggled: root.toggle()
+
     Component.onCompleted: refresh()
 
     horizontalBarPill: Component {

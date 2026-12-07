@@ -5,7 +5,7 @@
   "version": "1.1.0",
   "author": "amir1330",
   "type": "composite",
-  "capabilities": ["daemon", "dankbar-widget"],
+  "capabilities": ["daemon", "control-center"],
   "icon": "keyboard",
   "components": {
     "daemon": "./KeyboardDaemon.qml",

@@ -98,8 +98,6 @@ end)
 hl.bind(mod .. " + SHIFT + Q", hl.dsp.exec_cmd("hyprshutdown"))
 
 -- night light (hyprsunset) ---------------------------------------------
-hl.bind(mod .. " + CTRL + SHIFT + N", hl.dsp.exec_cmd("hyprctl hyprsunset temperature 5000"), { locked = true })
-hl.bind(mod .. " + CTRL + ALT + N", hl.dsp.exec_cmd("hyprctl hyprsunset identity"), { locked = true })
 
 -- recording ------------------------------------------------------------
 hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("dms ipc call quickCapture recordToggle"))
@@ -128,7 +126,6 @@ hl.bind(mod .. " + SHIFT + up",    hl.dsp.window.move({ direction = "up" }))
 hl.bind(mod .. " + SHIFT + down",  hl.dsp.window.move({ direction = "down" }))
 hl.bind(mod .. " + SHIFT + H", hl.dsp.window.move({ direction = "left" }))
 hl.bind(mod .. " + SHIFT + L", hl.dsp.window.move({ direction = "right" }))
-hl.bind(mod .. " + SHIFT + K", hl.dsp.window.move({ direction = "up" }))
 hl.bind(mod .. " + SHIFT + J", hl.dsp.window.move({ direction = "down" }))
 
 -- workspaces -----------------------------------------------------------
@@ -144,7 +141,6 @@ hl.bind(mod .. " + CTRL + H", hl.dsp.focus({ workspace = "e-1" }))
 hl.bind(mod .. " + F", hl.dsp.window.fullscreen())
 hl.bind(mod .. " + SHIFT + F", hl.dsp.window.float({ action = "toggle" }))
 hl.bind(mod .. " + X", hl.dsp.layout("togglesplit"))
-hl.bind(mod .. " + SHIFT + K", hl.dsp.exec_cmd("dms ipc call internalKeyboard toggle"))
 hl.bind(mod .. " + S", hl.dsp.window.pseudo())
 hl.bind(mod .. " + W", hl.dsp.group.toggle())
 hl.bind(mod .. " + tab", hl.dsp.group.next())

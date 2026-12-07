@@ -365,8 +365,8 @@ def sync_hyprland(palette):
         return
     active = (palette.get("primary") or "79590c").lstrip("#")
     inactive = (palette.get("outline") or "7f7667").lstrip("#")
-    expr = ('hl.config({ general = { col = { active_border = { colors = { "rgba(%sf)" } }, '
-            'inactive_border = "rgba(%sf)" } } })') % (active, inactive)
+    expr = ('hl.config({ general = { col = { active_border = { colors = { "rgba(%sff)" } }, '
+            'inactive_border = "rgba(%sff)" } } })') % (active, inactive)
     hyprctl("eval", expr)
 
 

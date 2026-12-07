@@ -27,7 +27,7 @@ PluginComponent {
 
     function setMode(m): void {
         mode = m;
-        Quickshell.execDetached(["sh", "-c", "sudo -n /usr/local/bin/vpn-mode " + m]);
+        Quickshell.execDetached(["/usr/local/bin/vpn-mode", m]);
         refreshTimer.restart();
     }
 
@@ -50,7 +50,7 @@ PluginComponent {
 
     Process {
         id: statusProc
-        command: ["sudo", "-n", "/usr/local/bin/vpn-mode", "status"]
+        command: ["/usr/local/bin/vpn-mode", "status"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const t = text.trim();

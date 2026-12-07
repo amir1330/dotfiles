@@ -1,27 +1,29 @@
 #!/usr/bin/env bash
 # vpn-mode — switch between AmneziaWG, Hysteria2 (sing-box) and off.
+# No sudo: unit control is authorised for the local user by
+# /etc/polkit-1/rules.d/50-vpn-switch.rules.
 set -u
-sudo=""
-[ "$(id -u)" -ne 0 ] && sudo="sudo -n"
+
 state() {
   if systemctl is-active --quiet awg-quick@awg0; then echo "awg"; else
     if systemctl is-active --quiet sing-box; then echo "hysteria"; else echo "off"; fi
   fi
 }
+
 case "${1:-status}" in
   awg)
-    $sudo systemctl stop sing-box >/dev/null 2>&1 || true
-    $sudo systemctl start awg-quick@awg0
+    systemctl stop sing-box >/dev/null 2>&1 || true
+    systemctl start awg-quick@awg0
     echo "awg"
     ;;
   hysteria)
-    $sudo systemctl stop awg-quick@awg0 >/dev/null 2>&1 || true
-    $sudo systemctl start sing-box
+    systemctl stop awg-quick@awg0 >/dev/null 2>&1 || true
+    systemctl start sing-box
     echo "hysteria"
     ;;
   off)
-    $sudo systemctl stop awg-quick@awg0 >/dev/null 2>&1 || true
-    $sudo systemctl stop sing-box >/dev/null 2>&1 || true
+    systemctl stop awg-quick@awg0 >/dev/null 2>&1 || true
+    systemctl stop sing-box >/dev/null 2>&1 || true
     echo "off"
     ;;
   status)

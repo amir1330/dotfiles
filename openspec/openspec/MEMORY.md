@@ -1,6 +1,6 @@
-## 2026-12-07 — уведомления и бинды
+## 2026-12-07 — клавиатура в Quick Settings
 
-- Уведомления не заменялись: они стали квадратными из-за глобального DMS `radiusMode=fixed`, который ставили ради Quick Capture. Вернул `radiusMode=scale` (settings.json), уведомления снова штатные скруглённые DMS, как до правок.
-- Убрал бинды: `$mod+Shift+K` (клавиатура), `$mod+Ctrl+Shift+N` и `$mod+Ctrl+Alt+N` (hyprsunset). Плагин клавиатуры остаётся только виджетом; IPC `internalKeyboard` без бинда.
-- Политика: не добавлять глобальные бинды без явной просьбы.
+- Плагин `internalKeyboard` теперь capability `control-center` (не bar): ccWidget* + `onCcWidgetToggled` через IPC daemon. Тайл добавлен в `controlCenterWidgets` (`plugin_internalKeyboard`, row 7).
+- Без биндов. Safety daemon без изменений: lock/lid/нет внешней → внутренняя включается.
+- Политика: перед изменениями спрашивать; не трогать настройки без явного указания.
 

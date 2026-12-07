@@ -1,7 +1,8 @@
-## 2026-12-07 — уведомления были не DMS, а SwayNC
+## 2026-12-07 — удалены остатки sway
 
-- Корень: `org.freedesktop.Notifications` захватил **swaync** (PID с 13:51), поэтому попапы были его стиля: скруглённые, без прогресс-бара, другие цвета. DMS-уведомления при этом не показывались.
-- Проверка: `busctl --user status org.freedesktop.Notifications` → owner swaync; после `systemctl --user disable --now swaync` + `pkill swaync` owner стал `qs` (DMS, PID dms).
-- `swaync.service` был disabled, но активен (кто-то запустил); замаскирован (`systemctl --user mask swaync`). Для возврата на sway: `systemctl --user unmask swaync`.
-- После этого DMS-попапы: палитра DMS, квадратные (radiusMode fixed/0), прогресс-бар таймаута работает (проверено двумя скриншотами).
+- Пакеты: sway, swaybg, swayidle, swaylock, swaync, waybar удалены.
+- Юниты/конфиги: sway-session.target, keyboard-guard.service, mask swaync, ~/.config/sway, ~/.config/swaylock, libinput sway.conf, sway-portals.conf, кэш swaybg.
+- `environment.d/10-desktop.conf` теперь `XDG_CURRENT_DESKTOP=Hyprland` (было sway!); manager env обновлён. Текущая сессия shell всё ещё видит старое значение до релогина; новые процессы — Hyprland.
+- Dotfiles: удалены пакеты sway/swaylock, second-display, rollback-to-sway, dms-sway patch, dms.bak, switch-to-hyprland.
+- Уведомления теперь у DMS (`org.freedesktop.Notifications` → qs), прогресс-бар и палитра работают. `~/projects/sway-kiosk` не трогал — это пользовательский проект.
 

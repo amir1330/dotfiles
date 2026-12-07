@@ -11,27 +11,18 @@ PluginComponent {
 
     layerNamespacePlugin: "internal-keyboard"
 
-    readonly property string kbdPath: "/usr/local/bin/internal-kbd"
     property bool kbdOn: true
-    property bool busy: false
 
     popoutWidth: 320
-    popoutHeight: 170
+    popoutHeight: 190
 
     function refresh(): void {
         statusProc.running = true;
     }
 
-    function setKbd(on): void {
-        if (root.busy)
-            return;
-        root.busy = true;
-        actionProc.command = ["sudo", "-n", root.kbdPath, on ? "on" : "off"];
-        actionProc.running = true;
-    }
-
     function toggle(): void {
-        root.setKbd(!root.kbdOn);
+        Quickshell.execDetached(["dms", "ipc", "call", "internalKeyboard", "toggle"]);
+        refreshTimer.restart();
     }
 
     Process {
@@ -42,22 +33,17 @@ PluginComponent {
         }
     }
 
-    Process {
-        id: actionProc
-        onExited: {
-            root.busy = false;
-            root.refresh();
-        }
+    Timer {
+        id: refreshTimer
+        interval: 600
+        onTriggered: root.refresh()
     }
 
     Timer {
-        interval: 1500
+        interval: 2000
         running: true
         repeat: true
-        onTriggered: {
-            if (!root.busy)
-                root.refresh();
-        }
+        onTriggered: root.refresh()
     }
 
     Component.onCompleted: refresh()
@@ -112,35 +98,11 @@ PluginComponent {
                 width: parent.width
                 wrapMode: Text.WordWrap
                 text: root.kbdOn
-                    ? "Use this before putting an external keyboard on top."
-                    : "Mouse and touchpad still work, so you can re-enable it here."
+                    ? "Put an external keyboard on top first. The internal one re-enables automatically when the screen locks, the lid closes, or the external keyboard disappears."
+                    : "Safety is active: it will turn back on by itself if the lid closes, the screen locks, or no external keyboard is connected."
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.surfaceVariantText
             }
-        }
-    }
-
-    IpcHandler {
-        target: "internalKeyboard"
-
-        function toggle(): string {
-            root.toggle();
-            return "toggle";
-        }
-
-        function on(): string {
-            root.setKbd(true);
-            return "on";
-        }
-
-        function off(): string {
-            root.setKbd(false);
-            return "off";
-        }
-
-        function status(): string {
-            root.refresh();
-            return root.kbdOn ? "on" : "off";
         }
     }
 }

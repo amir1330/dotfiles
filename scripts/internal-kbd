@@ -1,31 +1,90 @@
 #!/bin/bash
-# internal-kbd — bind/unbind the internal AT keyboard (i8042 serio0).
-# Usage: internal-kbd on|off|toggle|status
+# internal-kbd — turn the laptop's internal AT keyboard (i8042 serio0) on/off.
+#
+#   internal-kbd on        bind the internal keyboard
+#   internal-kbd off       unbind it (refused while no other keyboard is attached)
+#   internal-kbd toggle    flip it
+#   internal-kbd status    print on|off
+#   internal-kbd external  print 1|0 — is another (external) keyboard attached?
+#
+# "off" is refused unless another keyboard is present: unbinding the only
+# keyboard would leave the machine without input.
+#
+# A PS/2 port with no driver wakes up when its device sends data: the i8042
+# interrupt queues a serio rescan and the driver is attached again. bind_mode
+# "manual" makes serio_bus_match() refuse every driver, so a pressed key cannot
+# revive the keyboard. Both settings live in sysfs and reset to "auto" on boot.
+set -u
+
 SERIO=serio0
-DIR=/sys/bus/serio/drivers/atkbd
+SERIO_DIR=/sys/bus/serio/devices/serio0
+ATKBD=/sys/bus/serio/drivers/atkbd
+
+internal_present() {
+    [ -e "$SERIO_DIR/driver" ]
+}
+
+set_bind_mode() {
+    [ -w "$SERIO_DIR/bind_mode" ] || return 0
+    printf %s "$1" > "$SERIO_DIR/bind_mode" 2>/dev/null
+    return 0
+}
+
+external_present() {
+    local f
+    # Real keyboards get a "<...>-event-kbd" by-path link; the internal one is i8042.
+    for f in /dev/input/by-path/*-event-kbd; do
+        [ -e "$f" ] || continue
+        case "$f" in
+            *i8042*) ;;
+            *) return 0 ;;
+        esac
+    done
+    # Fallback for keyboards that have no by-path link (bluetooth / uhid).
+    # A real keyboard is "kbd + leds": buttons, consumer control and virtual
+    # devices (ydotool/uinput) never expose LED handlers.
+    awk 'BEGIN { RS = ""; found = 0 }
+         /Handlers=.*kbd/ && /Handlers=.*leds/ {
+             if ($0 !~ /AT Translated Set 2/ &&
+                 $0 !~ /i8042/ &&
+                 $0 !~ /ydotool/ &&
+                 $0 !~ /uinput/) found = 1
+         }
+         END { exit found ? 0 : 1 }' /proc/bus/input/devices
+}
+
+kbd_on() {
+    set_bind_mode auto
+    if ! internal_present; then
+        printf %s "$SERIO" > "$ATKBD/bind" 2>/dev/null
+    fi
+}
+
+kbd_off() {
+    if ! external_present; then
+        echo "refused: no external keyboard connected" >&2
+        exit 1
+    fi
+    set_bind_mode manual
+    if internal_present; then
+        printf %s "$SERIO" > "$ATKBD/unbind" 2>/dev/null
+    fi
+}
+
 case "${1:-status}" in
-  on)
-    if [ ! -e "/sys/bus/serio/devices/$SERIO/driver" ]; then
-      echo -n "$SERIO" > "$DIR/bind" 2>/dev/null
-    fi
-    ;;
-  off)
-    if [ -e "/sys/bus/serio/devices/$SERIO/driver" ]; then
-      echo -n "$SERIO" > "$DIR/unbind" 2>/dev/null
-    fi
-    ;;
-  toggle)
-    if [ -e "/sys/bus/serio/devices/$SERIO/driver" ]; then
-      echo -n "$SERIO" > "$DIR/unbind" 2>/dev/null
-    else
-      echo -n "$SERIO" > "$DIR/bind" 2>/dev/null
-    fi
-    ;;
-  status)
-    [ -e "/sys/bus/serio/devices/$SERIO/driver" ] && echo on || echo off
-    ;;
-  *)
-    echo "usage: internal-kbd on|off|toggle|status" >&2
-    exit 2
-    ;;
+    on)      kbd_on ;;
+    off)     kbd_off ;;
+    toggle)
+        if internal_present; then kbd_off; else kbd_on; fi
+        ;;
+    status)
+        if internal_present; then echo on; else echo off; fi
+        ;;
+    external)
+        if external_present; then echo 1; else echo 0; fi
+        ;;
+    *)
+        echo "usage: internal-kbd on|off|toggle|status|external" >&2
+        exit 2
+        ;;
 esac

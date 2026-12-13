@@ -5,6 +5,10 @@ import qs.Common
 import qs.Services
 import qs.Modules.Plugins
 
+// Toggles the laptop's internal keyboard. State is refreshed only on real
+// events (startup, our own actions, keyboard hotplug) — no timers, no polling.
+// Safety: the internal keyboard is never unbound while it is the only keyboard,
+// and it comes back by itself when the external keyboard is unplugged.
 PluginComponent {
     id: root
 
@@ -12,45 +16,32 @@ PluginComponent {
     pluginService: PluginService
 
     readonly property string kbdPath: "/usr/local/bin/internal-kbd"
+    readonly property string statePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/internal-kbd.state"
 
     property bool internalOn: true
     property bool externalPresent: false
-    property bool locked: false
-    property bool lidClosed: false
     property bool busy: false
+    property string published: ""
+    property int udevRestarts: 0
 
-    function refresh(): void {
+    function sync(): void {
         statusProc.running = true;
-        extProc.running = true;
-        lidProc.running = true;
-        root.locked = IdleService.isShellLocked;
     }
 
-    function evaluate(): void {
-        if (root.internalOn || root.busy)
-            return;
-        // Safety: never leave the machine without a usable keyboard.
-        if (root.locked || root.lidClosed || !root.externalPresent)
-            root.enableInternal();
-    }
-
-    function enableInternal(): void {
+    function runKbd(action: string): void {
         if (root.busy)
             return;
         root.busy = true;
-        enableProc.running = true;
-    }
-
-    function setInternal(on): void {
-        if (root.busy)
-            return;
-        root.busy = true;
-        actionProc.command = ["sudo", "-n", root.kbdPath, on ? "on" : "off"];
+        actionProc.command = ["sudo", "-n", root.kbdPath, action];
         actionProc.running = true;
     }
 
-    function toggle(): void {
-        root.setInternal(!root.internalOn);
+    function publish(on): void {
+        const value = on ? "on" : "off";
+        if (root.published === value)
+            return;
+        root.published = value;
+        stateFile.setText(value);
     }
 
     Process {
@@ -59,39 +50,21 @@ PluginComponent {
         stdout: StdioCollector {
             onStreamFinished: {
                 root.internalOn = text.trim() === "on";
-                root.evaluate();
+                root.publish(root.internalOn);
+                extProc.running = true;
             }
         }
     }
 
     Process {
         id: extProc
-        command: ["sh", Qt.resolvedUrl("external-kbd.sh").toString().replace(/^file:\/\//, "")]
+        command: [root.kbdPath, "external"]
         stdout: StdioCollector {
             onStreamFinished: {
                 root.externalPresent = text.trim() === "1";
-                root.evaluate();
+                if (!root.internalOn && !root.externalPresent && !root.busy)
+                    root.runKbd("on");
             }
-        }
-    }
-
-    Process {
-        id: lidProc
-        command: ["sh", "-c", "awk '/state:/{print $2}' /proc/acpi/button/lid/*/state 2>/dev/null | head -1"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                root.lidClosed = text.trim() === "closed";
-                root.evaluate();
-            }
-        }
-    }
-
-    Process {
-        id: enableProc
-        command: ["sudo", "-n", root.kbdPath, "on"]
-        onExited: {
-            root.busy = false;
-            root.refresh();
         }
     }
 
@@ -99,47 +72,72 @@ PluginComponent {
         id: actionProc
         onExited: {
             root.busy = false;
-            root.refresh();
+            root.sync();
         }
     }
 
-    Timer {
-        interval: 2500
+    // One udev subscription instead of a poll loop: add/remove of any input
+    // device is a real event and the only thing that can change the answer.
+    Process {
+        id: udevProc
+        command: ["udevadm", "monitor", "--udev", "--subsystem-match=input"]
         running: true
-        repeat: true
-        onTriggered: root.refresh()
-    }
-
-    Connections {
-        target: IdleService
-        function onIsShellLockedChanged() {
-            root.locked = IdleService.isShellLocked;
-            root.evaluate();
+        stdout: SplitParser {
+            onRead: data => {
+                if (data.includes(" add ") || data.includes(" remove "))
+                    root.sync();
+            }
+        }
+        onExited: {
+            if (root.udevRestarts < 3) {
+                root.udevRestarts++;
+                udevProc.running = true;
+            }
         }
     }
 
-    Component.onCompleted: refresh()
+    FileView {
+        id: stateFile
+        path: root.statePath
+        blockLoading: false
+        printErrors: false
+        watchChanges: false
+    }
+
+    Component.onCompleted: {
+        // create the state file right away so the widget can watch it;
+        // sync() corrects the value a moment later
+        root.publish(root.internalOn);
+        root.sync();
+    }
 
     IpcHandler {
         target: "internalKeyboard"
 
         function toggle(): string {
-            root.toggle();
-            return "toggle";
+            if (!root.internalOn) {
+                root.runKbd("on");
+                return "on";
+            }
+            if (!root.externalPresent)
+                return "refused: no external keyboard connected";
+            root.runKbd("off");
+            return "off";
         }
 
         function on(): string {
-            root.setInternal(true);
+            root.runKbd("on");
             return "on";
         }
 
         function off(): string {
-            root.setInternal(false);
+            if (!root.externalPresent)
+                return "refused: no external keyboard connected";
+            root.runKbd("off");
             return "off";
         }
 
         function status(): string {
-            root.refresh();
             return root.internalOn ? "on" : "off";
         }
     }

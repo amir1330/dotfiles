@@ -11,39 +11,59 @@ PluginComponent {
 
     layerNamespacePlugin: "internal-keyboard"
 
+    readonly property string statePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/internal-kbd.state"
+
     property bool kbdOn: true
+    property string warning: ""
 
     popoutWidth: 320
     popoutHeight: 190
 
-    function refresh(): void {
-        statusProc.running = true;
-    }
-
     function toggle(): void {
-        Quickshell.execDetached(["dms", "ipc", "call", "internalKeyboard", "toggle"]);
-        refreshTimer.restart();
+        ipcProc.running = true;
     }
 
+    Process {
+        id: ipcProc
+        command: ["dms", "ipc", "call", "internalKeyboard", "toggle"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const reply = text.trim();
+                if (reply.startsWith("refused")) {
+                    root.warning = reply;
+                    if (typeof ToastService !== "undefined")
+                        ToastService.showError(reply);
+                } else {
+                    root.warning = "";
+                }
+            }
+        }
+    }
+
+    // Fallback for the very first paint, before the daemon has published state.
     Process {
         id: statusProc
         command: ["sh", "-c", "[ -e /sys/bus/serio/devices/serio0/driver ] && echo on || echo off"]
         stdout: StdioCollector {
-            onStreamFinished: root.kbdOn = text.trim() === "on"
+            onStreamFinished: {
+                root.kbdOn = text.trim() === "on";
+                // the daemon may have created its state file meanwhile
+                if (!stateFile.loaded)
+                    stateFile.reload();
+            }
         }
     }
 
-    Timer {
-        id: refreshTimer
-        interval: 600
-        onTriggered: root.refresh()
-    }
-
-    Timer {
-        interval: 2000
-        running: true
-        repeat: true
-        onTriggered: root.refresh()
+    // The daemon owns the state; this file is its single publish point.
+    FileView {
+        id: stateFile
+        path: root.statePath
+        blockLoading: false
+        watchChanges: true
+        printErrors: false
+        onLoaded: root.kbdOn = text().trim() === "on"
+        onLoadFailed: statusProc.running = true
+        onFileChanged: reload()
     }
 
     ccWidgetIcon: root.kbdOn ? "keyboard" : "keyboard_hide"
@@ -52,8 +72,6 @@ PluginComponent {
     ccWidgetIsActive: root.kbdOn
 
     onCcWidgetToggled: root.toggle()
-
-    Component.onCompleted: refresh()
 
     horizontalBarPill: Component {
         Row {
@@ -104,11 +122,9 @@ PluginComponent {
             StyledText {
                 width: parent.width
                 wrapMode: Text.WordWrap
-                text: root.kbdOn
-                    ? "Put an external keyboard on top first. The internal one re-enables automatically when the screen locks, the lid closes, or the external keyboard disappears."
-                    : "Safety is active: it will turn back on by itself if the lid closes, the screen locks, or no external keyboard is connected."
+                text: "Needs an external keyboard: without one the internal keyboard cannot be turned off, and it turns back on by itself when the external one is unplugged."
                 font.pixelSize: Theme.fontSizeSmall
-                color: Theme.surfaceVariantText
+                color: root.warning !== "" ? Theme.error : Theme.surfaceVariantText
             }
         }
     }

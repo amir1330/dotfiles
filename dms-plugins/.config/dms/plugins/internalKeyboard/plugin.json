@@ -1,8 +1,8 @@
 {
   "id": "internalKeyboard",
   "name": "Internal Keyboard",
-  "description": "Toggle the laptop's internal keyboard on/off. Safety: it re-enables itself when the screen locks, the lid closes, or no external keyboard is connected.",
-  "version": "1.1.0",
+  "description": "Toggle the laptop's internal keyboard. Refuses to turn it off when it is the only keyboard, and turns it back on by itself when the external keyboard is unplugged.",
+  "version": "2.0.0",
   "author": "amir1330",
   "type": "composite",
   "capabilities": ["daemon", "control-center"],

@@ -25,6 +25,7 @@
 | `$mod+1..0` | workspace 1..10 |
 | `$mod+Shift+1..0` | move window to workspace |
 | `$mod+Ctrl+h/l` | previous/next workspace |
+| `$mod+mouse wheel` | switch workspace (down = next, up = previous) |
 | `$mod+F` | fullscreen |
 | `$mod+Shift+F` | floating toggle |
 | `$mod+X` | toggle split (dwindle) |

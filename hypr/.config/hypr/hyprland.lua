@@ -110,8 +110,8 @@ hl.bind(mod .. " + SHIFT + S", hl.dsp.exec_cmd("dms ipc call quickCapture screen
 hl.bind(mod .. " + space", hl.dsp.exec_cmd("hyprctl switchxkblayout all next"), { locked = true })
 
 -- mouse wheel switches workspaces
-hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "e+1" }))
-hl.bind(mod .. " + mouse_up",   hl.dsp.focus({ workspace = "e-1" }))
+hl.bind(mod .. " + mouse_down", hl.dsp.focus({ workspace = "+1" }))
+hl.bind(mod .. " + mouse_up",   hl.dsp.focus({ workspace = "-1" }))
 
 -- focus / move ---------------------------------------------------------
 hl.bind(mod .. " + left",  hl.dsp.focus({ direction = "left" }))

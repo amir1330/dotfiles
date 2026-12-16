@@ -1,13 +1,13 @@
 <h1 align="center">dotfiles</h1>
 
 <p align="center">
-  <b>A Gruvbox-flavoured Sway desktop on Arch, managed with GNU Stow.</b>
+  <b>A Hyprland + DankMaterialShell desktop on Arch, managed with GNU Stow.</b>
 </p>
 
 <p align="center">
   <a href="https://www.gnu.org/software/stow/"><img src="https://img.shields.io/badge/managed%20with-Stow-8ec07c?logo=gnu&logoColor=ebdbb2&style=for-the-badge&color=282828&labelColor=282828"></a>
-  <a href="https://swaywm.org/"><img src="https://img.shields.io/badge/WM-Sway-458588?style=for-the-badge&color=282828&labelColor=282828"></a>
-  <a href="https://github.com/morhetz/gruvbox"><img src="https://img.shields.io/badge/theme-Gruvbox-d79921?style=for-the-badge&color=282828&labelColor=282828"></a>
+  <a href="https://hypr.land/"><img src="https://img.shields.io/badge/WM-Hyprland-458588?style=for-the-badge&color=282828&labelColor=282828"></a>
+  <a href="https://github.com/AvengeMedia/DankMaterialShell"><img src="https://img.shields.io/badge/shell-DMS-d79921?style=for-the-badge&color=282828&labelColor=282828"></a>
   <a href="https://archlinux.org/"><img src="https://img.shields.io/badge/OS-Arch-1793d1?style=for-the-badge&color=282828&labelColor=282828&logo=arch-linux&logoColor=1793d1"></a>
 </p>
 
@@ -21,12 +21,12 @@
 
 | Feature | Description |
 |---|---|
-| **Tiling WM** | Sway with smart gaps, pixel borders, and touchpad gestures. |
-| **Theme engine** | One canonical Gruvbox palette (morhetz, dark + light) for everything. `theme-apply dark\|light` re-renders every app config from `~/.config/theme/palette.json`; GTK uses a patched exact-Gruvbox Colloid build. |
+| **Tiling WM** | Hyprland with DMS bar, dash, launcher, notifications, lock screen and wallpaper. |
+| **Theme engine** | DMS dynamic (matugen `scheme-content`): palette is derived from the wallpaper and synced to GTK, kitty, Firefox (Pywalfox), Cursor, OpenCode, nvim, starship and Hyprland borders. |
 | **Keyboard-driven** | Vim-style navigation, workspace switching, and a full screenshot/media keybind set. |
-| **Helper scripts** | Wallpaper picker, workspace navigator, network frontend, screenshot tools, prayer times, and more. |
+| **Helper scripts** | Firefox launchers, lid handling, OpenCode theming/usage, Moonlight streaming, VPN switching, and self-audit tools. |
 | **Self-auditing** | `setup-health`, `setup-inventory`, and `setup-config-coverage` keep the install honest. |
-| **Lock-safe** | `swaylock` is wrapped so it always opens with the `us` keyboard layout, even if you locked while typing in `ru`. |
+| **Lock-safe** | DMS lock (`dms ipc call lock lock`) — same session, no separate locker. |
 
 ## Screenshots
 
@@ -41,11 +41,7 @@
 <details>
 <summary>How to capture these screenshots</summary>
 
-Run the helper script on your live Sway session:
-
-```sh
-~/.config/sway/scripts/capture-readme-screenshots.sh
-```
+Capture with DMS Quick Capture (`Print` / `$mod+Shift+S`).
 
 It will write:
 - `screenshots/desktop.png` - clean desktop
@@ -59,26 +55,26 @@ Optimise the images (`oxipng`, `pngquant`, or ImageMagick) before committing.
 
 | Component | Choice | Dotfiles package |
 |---|---|---|
-| WM | [Sway](https://swaywm.org/) | [`sway`](sway/.config/sway) |
-| Lock screen | [Swaylock](https://github.com/swaywm/swaylock) | [`swaylock`](swaylock/.config/swaylock) |
+| WM | [Hyprland](https://hypr.land/) | [`hypr`](hypr/.config/hypr) |
+| Lock screen | DMS lock (`dms ipc call lock lock`) | `~/.local/share/dms` |
 | Shell | Bash + Fish | [`bash`](bash), [`fish`](fish/.config/fish) |
 | Terminal | [Kitty](https://sw.kovidgoyal.net/kitty/) | [`kitty`](kitty/.config/kitty) |
 | Shell (bar, control center, OSD, notifications, launcher, settings) | Dux Modular Shell (dms) | `~/.local/share/dms` + `~/.config/systemd/user/dms.service` |
+| DMS plugins | Quick Capture, face unlock (Howdy), internal keyboard toggle, VPN switch, prayer times | [`dms-plugins`](dms-plugins/.config/dms/plugins) |
 | Editor | [Neovim](https://neovim.io/) (LazyVim) | [`nvim`](nvim/.config/nvim) |
 | Prompt | [Starship](https://starship.rs/) | [`starship`](starship) |
-| File manager | DMS File Manager (forked plugin, standalone window, `$mod+e`, default `inode/directory`) | [`patches/dms-filemanager-window.patch`](patches/dms-filemanager-window.patch) |
+| File manager | [Nautilus](https://apps.gnome.org/Nautilus/) (`$mod+e`, default `inode/directory`) | — |
 | Gestures | [libinput-gestures](https://github.com/bulletmark/libinput-gestures) | [`libinput`](libinput/.config/libinput-gestures) |
 | Music visualiser | [cava](https://github.com/karlstav/cava) | [`cava`](cava/.config/cava) |
-| Browser (+ Gruvbox theme) | [Brave](https://brave.com/) | [`brave`](brave/.config/brave-gruvbox) + [`scripts`](scripts/.scripts) (`brave`, `brave-gruvbox-launch`, `brave-gruvbox-switch`) |
-| File picker / dialogs | [xdg-desktop-portal](https://github.com/flatpak/xdg-desktop-portal) (gtk/wlr backends) | [`xdg-portal`](xdg-portal/.config/xdg-desktop-portal) |
+| Browser | [Brave](https://brave.com/) | — |
+| File picker / dialogs | [xdg-desktop-portal](https://github.com/flatpak/xdg-desktop-portal) (hyprland/gtk default, gnome FileChooser, gtk OpenURI) | [`xdg-portal`](xdg-portal/.config/xdg-desktop-portal) |
 | Screenshots | `Print` = full, `$mod+Shift+S` = region (hover a window to snap, or drag) → Quick Capture annotator | DMS plugin |
 | Recording | Quick Capture (DMS plugin) | `~/.config/dms/plugins/quickCapture` |
 | System monitor | [btop](https://github.com/aristocratos/btop) | [`btop`](btop/.config/btop) |
 | System info | [fastfetch](https://github.com/fastfetch-cli/fastfetch) | [`fastfetch`](fastfetch/.config/fastfetch) |
-| GTK3 / GTK4 + Qt theming | Gruvbox-Dark/Light | [`gtk`](gtk/.config/gtk-3.0), [`gtk4`](gtk4/.config/gtk-4.0), [`qt`](qt/.config) |
+| GTK3 / GTK4 theming | DMS matugen (`dank-colors.css`) | [`gtk`](gtk/.config/gtk-3.0), [`gtk4`](gtk4/.config/gtk-4.0) |
 | Git defaults | [git](https://git-scm.com/) | [`git`](git/.gitconfig) |
 | Music daemon | [mpd](https://www.musicpd.org/) + [ncmpcpp](https://github.com/ncmpcpp/ncmpcpp) | [`mpd`](mpd/.config/mpd) |
-| File manager (alt) | pickfm (custom GtkFileChooser-based manager) | [`pickfm`](pickfm/.local/share/applications) |
 | Helper scripts | PATH via `~/.scripts` | [`scripts`](scripts/.scripts) |
 
 ## Installation
@@ -86,19 +82,18 @@ Optimise the images (`oxipng`, `pngquant`, or ImageMagick) before committing.
 ```sh
 git clone https://github.com/amir1330/dotfiles ~/dotfiles
 cd ~/dotfiles
-stow -t ~ bash fish git starship scripts theme sway kitty swaylock btop cava fastfetch gtk gtk4 qt mpd swappy xdg-portal libinput brave nvim opencode openspec pickfm agents control
+stow -t ~ agents bash btop cava control dms-plugins fastfetch fish git gtk gtk4 hypr kitty libinput mpd nvim opencode openspec scripts starship systemd themes xdg-portal
 ```
 
-> You will need [GNU Stow](https://www.gnu.org/software/stow/) installed. After stowing, log out and back into Sway.
-> `screenshots/` (placeholder images) and `ags/` (unused Hyprland panel) are intentionally **not** stowed -- don't use bare `stow -t ~ */`.
+> You will need [GNU Stow](https://www.gnu.org/software/stow/) installed. After stowing, log out and back into Hyprland.
+> `patches/`, `screenshots/` and `stylus/` are intentionally **not** stowed -- don't use bare `stow -t ~ */`.
+> Firefox userChrome is not auto-stowed: symlink `~/dotfiles/firefox/chrome` to `<firefox-profile>/chrome`.
 
-### Dependencies
+### Optional helper dependencies
 
-The region OCR keybinding (`$mod+Ctrl+s`) needs Tesseract with English and Russian language data:
-
-```sh
-sudo pacman -S tesseract tesseract-data-eng tesseract-data-rus
-```
+- `howdy` for the face-unlock DMS plugin
+- `sunshine` + `moonlight` for the streaming helpers
+- `qutebrowser` and `nautilus` for the default browser/file-manager bindings
 
 ## Keybinds
 
@@ -114,23 +109,23 @@ sudo pacman -S tesseract tesseract-data-eng tesseract-data-rus
 | `$mod+Shift+d` | spotlight bar (dms) |
 | `$mod+b` | Qutebrowser |
 | `$mod+e` | Nautilus file manager |
+| `$mod+n` | DMS dash (overview) |
 | `$mod+z` | control center (dms) |
 | `$mod+v` | clipboard history (dms) |
 | `$mod+Shift+w` | wallpaper & colors (dms) |
 | `$mod+f` | toggle fullscreen |
 | `$mod+Shift+f` | toggle floating |
-| `$mod+a` | focus parent container |
 | `$mod+space` | switch keyboard layout (`us` <-> `ru`) |
-| `$mod+minus` / `$mod+Shift+minus` | scratchpad show / move |
-| `$mod+Shift+c` | reload Sway config |
+| `$mod+Shift+c` | reload Hyprland config |
+| `$mod+Alt+l` | lock screen (DMS) |
 | `$mod+/` | show keybind cheatsheet |
-| `$mod+,` | TUI control center (`tuictl`: wifi/bt/audio/theme/power) |
-| `$mod+Shift+q` | exit Sway (with confirmation) |
-| `$mod+s` / `$mod+w` / `$mod+x` | stacking / tabbed / split-toggle layout |
-| `$mod+r` | enter resize mode |
-| `$mod+Shift+r` | start/stop screen recording (Quick Capture) |
-| `$mod+Ctrl+r` | start/stop region recording (Quick Capture) |
-| `$mod+Ctrl+Shift+n` / `$mod+Ctrl+Alt+n` | night light on / off (`wlsunset`) |
+| `$mod+,` | DMS settings |
+| `$mod+c` | hex dictation |
+| `$mod+Shift+q` | `hyprshutdown` |
+| `$mod+s` / `$mod+w` / `$mod+x` | pseudotile / group / split-toggle |
+| `$mod+Tab` | next window in group |
+| `$mod+Shift+r` / `$mod+Ctrl+r` | screen / region recording (Quick Capture) |
+| `$mod+Shift+Mouse` / drag | resize / move floating window (right/left mouse) |
 
 ### Navigation
 
@@ -153,25 +148,25 @@ sudo pacman -S tesseract tesseract-data-eng tesseract-data-rus
 
 | Key | Action |
 |---|---|
-| `Print` | full screen |
-| `$mod+Shift+s` | active window |
-| `$mod+Ctrl+s` | OCR selected region (copy text to clipboard) |
+| `Print` | full screen (Quick Capture) |
+| `$mod+Shift+s` | region screenshot (Quick Capture) |
 
-The annotation window temporarily switches the keyboard layout to `us` so swappy's English shortcuts (`a`, `t`, `q`, etc.) work even if you were typing in `ru`. OCR uses Tesseract with English + Russian language data.
+DMS Quick Capture uses its own annotator.
 
 ### Media & brightness
 
 | Key | Action |
 |---|---|
-| `XF86AudioMute` / `XF86AudioLowerVolume` / `XF86AudioRaiseVolume` | volume control (2% steps, no key repeat) |
+| `XF86AudioMute` / `XF86AudioLowerVolume` / `XF86AudioRaiseVolume` | volume control (2% steps) |
 | `XF86AudioMicMute` | mic toggle |
 | `XF86AudioPlay` / `XF86AudioNext` / `XF86AudioPrev` | media control |
-| `XF86MonBrightnessDown` / `XF86MonBrightnessUp` | brightness (2% steps, no key repeat) |
-| `$mod+Ctrl+minus` / `$mod+Ctrl+equal` | brightness, alternate (2% steps, no key repeat) |
+| `XF86MonBrightnessDown` / `XF86MonBrightnessUp` | brightness (5% steps) |
+| `$mod+Ctrl+minus` / `$mod+Ctrl+equal` | brightness, alternate (5% steps) |
 
 ### Touchpad
 
-- 3-finger swipe left/right -> next/previous workspace.
+- 3/4-finger swipe left/right -> next/previous workspace.
+- Right-mouse drag resizes the focused window; `$mod` + left-mouse drag moves it.
 
 ## Maintenance
 
@@ -191,34 +186,32 @@ Agent sessions read [`~/openspec/MEMORY.md`](openspec/openspec/MEMORY.md) at sta
 
 | Script | What it does |
 |---|---|
-| [`sway/scripts/lock.sh`](sway/.config/sway/scripts/lock.sh) | Switches keyboard layout to `us`, then runs `swaylock`. Called from the Wlogout lock and suspend buttons. |
-| [`control`](control/.config/control) (`ctl` backend) | System-state backend for the TUI settings app: `ctl <domain> status\|menu\|action` (wifi/bt/audio/brightness/theme/display/nightlight/input/power/face). |
-| `tuictl` (`~/projects/tuictl`, бинарь `~/.local/bin/tuictl`) | Own TUI control center on OpenTUI (bun): hub + 10 экранов поверх `ctl`, `$mod+,`. |
-| `theme-render` / `theme-apply` / `theme-check` | Render the canonical palette into `~/.local/state/gruvbox/{dark,light}`, switch the whole desktop (`dark`, `light`, `toggle`), and verify that no config uses a colour outside the palette. |
-| [`gtk-theme/build-colloid.sh`](gtk-theme/build-colloid.sh) | Builds `~/.themes/Colloid-Yellow-{Dark,Light}-Gruvbox` from Colloid with the palette patched to exact morhetz Gruvbox (no sudo needed). |
-| [`sway/scripts/workspace-nav.sh`](sway/.config/sway/scripts/workspace-nav.sh) | Smart workspace navigation. |
-| [`scripts/brave`](scripts/.scripts/brave), [`brave-gruvbox-launch`](scripts/.scripts/brave-gruvbox-launch), [`brave-gruvbox-switch`](scripts/.scripts/brave-gruvbox-switch) | Brave Gruvbox theme/NTP sync with the system theme (dark/light from `~/.cache/current-theme`). |
-| [`brave manifests`](brave/.config/brave-gruvbox) | Fallback theme manifests; the live manifest is rendered into `~/.local/state/gruvbox/current/brave-theme/` and copied by `brave-gruvbox-switch`. |
+| [`control`](control/.config/control) (`ctl` backend) | System-state backend for the TUI settings app: `ctl <domain> status\|menu\|action` (wifi/bt/audio/brightness/theme/display/power/face). |
+| `tuictl` (`~/projects/tuictl`, binary `~/.local/bin/tuictl`) | Standalone TUI control center built on OpenTUI (bun) over `ctl`. |
+| `dms-app-colors-sync.py` / `dms-starship-sync.py` | Keep GTK, kitty, Firefox (Pywalfox), Cursor, OpenCode, nvim, Hyprland borders and starship in sync with the DMS/matugen palette (systemd path units + one run at login; no polling timer). |
+| `firefox` / `firefox-auto` | Launch Firefox normally or with a WebDriver BiDi endpoint for agent control. |
+| `lid-hypr.sh` + `lid-watch.service` | Lid close: lock, panel off, suspend after 180 s; lid open cancels suspend and restores output/keyboard wake. |
+| `oc-usage` / `opencode-desktop-styled` | Show OpenCode Go allowance; launch the OpenCode desktop app with the DMS palette and square corners. |
+| `stream-host` / `stream-display` / `stream-pc` | Moonlight/Sunshine helpers: toggle the laptop host, pick headless/mirror display, connect to the PC. |
+| `vpn-mode` / `vpn-exclusive-watch` | Switch Hysteria2 and keep AmneziaWG (NetworkManager) and Hysteria2 mutually exclusive. |
+| `internal-kbd` | Turn the laptop's internal AT keyboard on/off. |
 
 ## Theme
 
-One palette for the whole desktop: **morhetz Gruvbox**, dark and light, no Material/Contrast variants.
+**DMS dynamic (matugen)** is the single source of truth. There is no separate `theme-apply` anymore.
 
-- Source of truth: [`theme/.config/theme/palette.json`](theme/.config/theme/palette.json) (roles: base/chrome/raised/surface/border/fg/accent/semantic colours).
-- `theme-render` writes every app artefact to `~/.local/state/gruvbox/{dark,light}`; configs import or symlink through `~/.local/state/gruvbox/current`, so switching never rewrites tracked dotfiles.
-- `theme-apply dark|light|toggle` flips the state, reloads Waybar/SwayNC/Sway, live-repaints Kitty, updates GTK/Qt/icons, and notifies about apps that need a restart (browsers, Rider).
-- `$mod+Shift+w` (wallpaper picker) and the TUI control center both call `theme-apply`; the theme follows the wallpaper brightness.
-- GTK3/GTK4: `~/.themes/Colloid-Yellow-Dark-Gruvbox` / `Colloid-Yellow-Light-Gruvbox`, built by [`gtk-theme/build-colloid.sh`](gtk-theme/build-colloid.sh) with the exact palette. libadwaita named colours are rendered from the same tokens.
-- Qt: generated `qt5ct`/`qt6ct` dark and light colour schemes; Kvantum/Catppuccin leftovers are no longer referenced.
-- `theme-check` audits every rendered file (and the configs that still carry literals) against the palette; it must print `all colours are canonical Gruvbox`.
-- First install: `stow -t ~ theme` then `~/.scripts/theme-apply dark`.
+- DMS reads the wallpaper, generates a Material You palette into `~/.cache/dms/dms-colors.json` and picks light/dark from it (`currentThemeName=dynamic`, `matugenScheme=scheme-content`).
+- On every change DMS writes GTK3/GTK4 (`dank-colors.css`), kitty (`dank-theme.conf`), Hyprland borders (`hypr/dms/colors.lua`) and Firefox CSS; `dms-app-colors.path` triggers `dms-app-colors-sync.service` immediately (it also runs once at login) to sync Pywalfox, Cursor, OpenCode, nvim, gsettings and running-app reloads.
+- `dms-starship-sync.path` triggers `dms-starship-sync.service` when `dms-colors.json` or `~/.config/starship.toml` changes (plus once at login); it regenerates `~/.cache/dms/starship.toml`, used by both bash and fish via `STARSHIP_CONFIG`.
+- Change the theme from DMS (wallpaper picker / Appearance settings). The `ctl theme` domain and `tuictl` read the mode from `~/.cache/dms/dms-colors.json`.
+- btop uses a static `dms-static.theme`; Brave/Rider keep their own app-level themes (DMS does not repaint them).
 
-## Lock screen layout fix
+## Lock screen
 
-Because Sway uses both `us` and `ru` keyboard layouts, locking with `swaylock` while the active layout is `ru` makes it impossible to type an English password. The [`lock.sh`](sway/.config/sway/scripts/lock.sh) wrapper switches the keyboard layout to `us` before launching `swaylock`, so the lock screen is always usable. The Wlogout `lock` and `suspend` actions both use this wrapper.
+DMS owns the lock screen (`dms ipc call lock lock`). `$mod+Alt+L` locks; suspend can be triggered from the DMS power menu or `systemctl suspend`.
 
 ---
 
 <p align="center">
-  <sub>Made with too much Gruvbox.</sub>
+  <sub>Made with too much Material You.</sub>
 </p>

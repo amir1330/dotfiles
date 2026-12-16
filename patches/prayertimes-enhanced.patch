@@ -1,5 +1,26 @@
+diff --git a/PrayerSettings.qml b/PrayerSettings.qml
+index 3f25fb0..7911af0 100644
+--- a/PrayerSettings.qml
++++ b/PrayerSettings.qml
+@@ -389,14 +389,14 @@ PluginSettings {
+             ToggleSetting {
+                 settingKey: "remindersEnabled"
+                 label: "Prayer Reminders"
+-                description: "Send a notification when the reminder window opens and when the prayer begins."
++                description: "Send one notification per prayer, before it begins (never both)."
+                 defaultValue: true
+             }
+ 
+             SliderSetting {
+                 settingKey: "notifyMinutes"
+                 label: "Reminder Lead Time"
+-                description: "How many minutes before prayer to send the reminder. Set to 0 to only notify at prayer time."
++                description: "Minutes before the prayer for the single reminder. 0 = notify at prayer time."
+                 defaultValue: 15
+                 minimum: 0
+                 maximum: 120
 diff --git a/PrayerWidget.qml b/PrayerWidget.qml
-index 85ec5de..8f316e2 100644
+index 85ec5de..f28a952 100644
 --- a/PrayerWidget.qml
 +++ b/PrayerWidget.qml
 @@ -41,6 +41,7 @@ PluginComponent {
@@ -38,7 +59,54 @@ index 85ec5de..8f316e2 100644
  
          var args = ["python3", root.pluginDir + "get_times.py", root.cachePath]
  
-@@ -654,6 +666,7 @@ PluginComponent {
+@@ -418,7 +430,8 @@ PluginComponent {
+         root.playingSurah = -1
+     }
+ 
+-    // Notification functions
++    // Exactly one notification per prayer: the reminder N minutes before it.
++    // With notifyMinutes = 0 the single notification fires at prayer time.
+     function sendPrayerNotification() {
+         if (!root.isNotifyOwner || !root.remindersEnabled) return
+         var mins = Math.ceil(root.nextTotalSeconds / 60)
+@@ -431,10 +444,10 @@ PluginComponent {
+ 
+     function sendPrayerTimeNotification() {
+         if (!root.isNotifyOwner) return
+-        if (root.remindersEnabled) {
++        if (root.remindersEnabled && root.notifyMinutes <= 0) {
+             prayerNotifyProc.command = [
+                 "dms", "notify", "-a", "Prayer Times Enhanced", "-u", "critical", "-i", iconPath,
+-                "Time for " + root.nextName
++                root.nextName + " — " + root.formatTime(root.nextTime)
+             ]
+             prayerNotifyProc.running = true
+         }
+@@ -450,7 +463,7 @@ PluginComponent {
+         // A prayer just passed: notify once, then advance the period immediately
+         // instead of showing a stale ~24h countdown until the next cache refresh.
+         if (root.nextTimeSec > 0 && rawDiff <= 0) {
+-            if (rawDiff > -60 && !root._wasAtTime) {
++            if (rawDiff > -60 && !root._wasAtTime && root.isNotifyOwner) {
+                 root._wasAtTime = true
+                 sendPrayerTimeNotification()
+             }
+@@ -465,8 +478,12 @@ PluginComponent {
+ 
+         if (root.remindersEnabled) {
+             var urgent = diff > 0 && diff <= root.notifyThresholdSec
+-            if (urgent && !root._wasUrgent) sendPrayerNotification()
+-            root._wasUrgent = urgent
++            if (urgent && !root._wasUrgent && root.isNotifyOwner) {
++                sendPrayerNotification()
++                root._wasUrgent = true
++            } else if (!urgent) {
++                root._wasUrgent = false
++            }
+         } else {
+             root._wasUrgent = false
+         }
+@@ -654,6 +671,7 @@ PluginComponent {
  
              PrayerBadge {
                  anchors.verticalCenter: parent.verticalCenter
@@ -46,7 +114,7 @@ index 85ec5de..8f316e2 100644
                  iconName: root.getPrayerIcon(root.currName)
                  urgent: root.isUrgent
                  progress: root.hasData ? root.periodProgress : -1
-@@ -686,6 +699,7 @@ PluginComponent {
+@@ -686,6 +704,7 @@ PluginComponent {
  
              PrayerBadge {
                  anchors.horizontalCenter: parent.horizontalCenter
@@ -72,10 +140,10 @@ index f276772..83bb2a8 100644
      os.makedirs(os.path.dirname(os.path.abspath(cache_path)), exist_ok=True)
      with open(cache_path, "w", encoding="utf-8") as f:
 diff --git a/get_times.py b/get_times.py
-index 0eadf4c..bd8e68f 100644
+index 0eadf4c..bc23172 100644
 --- a/get_times.py
 +++ b/get_times.py
-@@ -24,6 +24,10 @@ from datetime import timezone, timedelta
+@@ -24,6 +24,15 @@ from datetime import timezone, timedelta
  
  import salat
  
@@ -83,21 +151,108 @@ index 0eadf4c..bd8e68f 100644
 +# (DUMK). Same schema the user's old qs-shell/waybar setups consumed.
 +MUFTYAT_URL = "https://api.muftyat.kz/prayer-times/{year}/{lat}/{lon}"
 +
++# Official registry of settlements. The prayer-times endpoint only accepts the
++# exact coordinates of an entry from this list; arbitrary coordinates 404.
++# `?lat=&lng=` returns the nearest settlement (empty outside Kazakhstan).
++CITIES_URL = "https://api.muftyat.kz/cities/"
++
  try:
      from zoneinfo import ZoneInfo
  except ImportError:
-@@ -161,6 +165,51 @@ HIJRI_MONTHS_AR = [
+@@ -161,6 +170,133 @@ HIJRI_MONTHS_AR = [
  ]
  
  
-+def fetch_muftyat(lat, lon, date):
-+    """Row for `date` from the official Kazakhstan muftiyat API, or None."""
-+    url = MUFTYAT_URL.format(year=date.year, lat=lat, lon=lon)
++def _muftyat_cache_path(cache_path, lat, lon, year):
++    """Yearly official-timetable cache, stored next to cache.json."""
++    lat_s = f"{float(lat):.6f}"
++    lon_s = f"{float(lon):.6f}"
++    return os.path.join(
++        os.path.dirname(os.path.abspath(cache_path)),
++        f".muftyat-{year}-{lat_s}-{lon_s}.json",
++    )
++
++
++def _city_cache_path(cache_path):
++    return os.path.join(
++        os.path.dirname(os.path.abspath(cache_path)), ".muftyat-city.json"
++    )
++
++
++def resolve_city(lat, lon, cache_path):
++    """Nearest official muftiyat settlement for (lat, lon), or None.
++
++    The prayer-times API only knows the exact coordinates of its 5694
++    registered settlements (anything else returns 404), so map the user's
++    coordinates to the nearest entry once and remember it. The mapping is
++    cached on disk, which keeps city changes working offline afterwards.
++    """
++    key = f"{float(lat):.6f},{float(lon):.6f}"
++    cache_file = _city_cache_path(cache_path)
++
++    mapping = {}
++    if os.path.exists(cache_file):
++        try:
++            with open(cache_file, encoding="utf-8") as f:
++                mapping = json.load(f)
++        except (OSError, ValueError):
++            mapping = {}
++
++    if key in mapping:
++        return mapping[key]
++
++    url = f"{CITIES_URL}?lat={lat}&lng={lon}"
 +    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
 +    with urllib.request.urlopen(req, timeout=15) as resp:
 +        data = json.loads(resp.read().decode("utf-8"))
++
++    results = data.get("results") or []
++    if not results:
++        return None
++
++    city = results[0]
++    mapping[key] = city
++    try:
++        with open(cache_file, "w", encoding="utf-8") as f:
++            json.dump(mapping, f, ensure_ascii=False)
++    except OSError:
++        pass
++    return city
++
++
++def fetch_muftyat(lat, lon, date, cache_path):
++    """Row for `date` from the official Kazakhstan muftiyat API, or None.
++
++    The API returns the whole year at once, so cache the year locally and read
++    it offline. This keeps the official timetable stable: a temporary API
++    outage no longer falls back to a *different* local calculation (which used
++    to produce two different Asr times on the same day).
++    """
++    cache_file = _muftyat_cache_path(cache_path, lat, lon, date.year)
++
++    rows = None
++    if os.path.exists(cache_file):
++        try:
++            with open(cache_file, encoding="utf-8") as f:
++                rows = json.load(f)
++        except (OSError, ValueError):
++            rows = None
++
++    if rows is None:
++        url = MUFTYAT_URL.format(year=date.year, lat=lat, lon=lon)
++        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
++        with urllib.request.urlopen(req, timeout=15) as resp:
++            data = json.loads(resp.read().decode("utf-8"))
++        rows = data.get("result", [])
++        if rows:
++            try:
++                with open(cache_file, "w", encoding="utf-8") as f:
++                    json.dump(rows, f, ensure_ascii=False)
++            except OSError:
++                pass
++
 +    wanted = date.isoformat()
-+    for row in data.get("result", []):
++    for row in rows:
 +        if row.get("Date") == wanted:
 +            return row
 +    return None
@@ -138,18 +293,32 @@ index 0eadf4c..bd8e68f 100644
  def main():
      try:
          positional, options = parse_options(sys.argv[1:])
-@@ -199,6 +248,27 @@ def main():
+@@ -199,6 +335,60 @@ def main():
  
      method_key = str(options["method"]).lower()
      asr_key = str(options["asr"]).lower()
 +
-+    # Prefer the official Kazakh muftiyat timetable; salat stays as a fallback
-+    # for coordinates the API does not cover (or when it is unreachable).
++    # Prefer the official Kazakh muftiyat timetable; salat stays as a first-run
++    # bootstrap only (see below).
 +    today = datetime.date.today()
++
++    # The API only knows registered settlements, so snap arbitrary coordinates
++    # to the nearest official city before asking for the timetable.
++    city = None
 +    try:
-+        row = fetch_muftyat(lat, lon, today)
++        city = resolve_city(lat, lon, cache_path)
 +    except Exception as e:
-+        print(f"warning: muftyat API unavailable ({e}), falling back to salat", file=sys.stderr)
++        print(f"warning: city lookup failed ({e})", file=sys.stderr)
++
++    official_lat = city["lat"] if city else lat
++    official_lon = city["lng"] if city else lon
++    if city:
++        print(f"city: {city['title']} ({city['lat']}, {city['lng']})", file=sys.stderr)
++
++    try:
++        row = fetch_muftyat(official_lat, official_lon, today, cache_path)
++    except Exception as e:
++        print(f"warning: muftyat API unavailable ({e})", file=sys.stderr)
 +        row = None
 +    if row:
 +        times = {
@@ -160,13 +329,32 @@ index 0eadf4c..bd8e68f 100644
 +            "maghrib": row["maghrib"],
 +            "isha": row["isha"],
 +        }
-+        write_cache(cache_path, build_cache(times, row["imsak"], "muftyat", asr_key, today, options["hijri_offset"]))
++        data = build_cache(times, row["imsak"], "muftyat", asr_key, today, options["hijri_offset"])
++        if city:
++            data["city"] = city.get("title", "")
++        write_cache(cache_path, data)
++
++        # Prefetch next year's table in December so New Year's Day works offline.
++        if today.month == 12:
++            try:
++                fetch_muftyat(official_lat, official_lon,
++                              datetime.date(today.year + 1, 1, 1), cache_path)
++            except Exception:
++                pass
++        return
++
++    # Never replace an existing official timetable with a different local
++    # calculation: that is what made the widget show two different Asr times
++    # on the same day. salat is only a first-run bootstrap when no cache exists.
++    if os.path.exists(cache_path):
++        print("warning: official timetable unavailable; keeping existing cache",
++              file=sys.stderr)
 +        return
 +
      calc_method = CALCULATION_METHODS.get(method_key, salat.CalculationMethod.EGYPT)
      asr_method = ASR_METHODS.get(asr_key, salat.AsrMethod.STANDARD)
  
-@@ -233,29 +303,22 @@ def main():
+@@ -233,29 +423,22 @@ def main():
  
      imsak = (times["fajr"] - timedelta(minutes=10)).strftime("%H:%M")
  
@@ -212,3 +400,114 @@ index 0eadf4c..bd8e68f 100644
  
  
  if __name__ == "__main__":
+diff --git a/set_city.py b/set_city.py
+new file mode 100755
+index 0000000..1eb17c2
+--- /dev/null
++++ b/set_city.py
+@@ -0,0 +1,105 @@
++#!/usr/bin/env python3
++"""Switch Prayer Times Enhanced to a city's official muftiyat timetable.
++
++Usage:
++    set_city.py "Алматы"            # search and switch (restarts DMS)
++    set_city.py --list "Актобе"     # show matches only
++    set_city.py --pick 2 "Актобе"   # choose a specific match
++    set_city.py --no-restart "Алматы"
++
++Any coordinates work: get_times.py snaps them to the nearest official
++settlement from api.muftyat.kz. This script only updates the DMS plugin
++settings (latitude/longitude/timezone) to the chosen city.
++"""
++
++import argparse
++import json
++import os
++import subprocess
++import sys
++import urllib.parse
++import urllib.request
++
++CITIES_URL = "https://api.muftyat.kz/cities/"
++DEFAULT_SETTINGS = os.path.expanduser("~/.config/dms/plugin_settings.json")
++
++
++def search(query):
++    url = f"{CITIES_URL}?search={urllib.parse.quote(query)}"
++    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
++    with urllib.request.urlopen(req, timeout=20) as resp:
++        return json.loads(resp.read().decode("utf-8")).get("results", [])
++
++
++def update_settings(path, city):
++    with open(path, encoding="utf-8") as f:
++        data = json.load(f)
++    block = data.setdefault("prayerTimesEnhanced", {})
++    block["autoLocation"] = False
++    block["latitude"] = str(city["lat"])
++    block["longitude"] = str(city["lng"])
++    block["timeZoneOffset"] = str(city.get("timezone") or "5")
++
++    tmp = path + ".tmp"
++    with open(tmp, "w", encoding="utf-8") as f:
++        json.dump(data, f, indent=2, ensure_ascii=False)
++        f.write("\n")
++    os.replace(tmp, path)
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__,
++                                     formatter_class=argparse.RawDescriptionHelpFormatter)
++    parser.add_argument("query", help="city name, e.g. Алматы / Астана / Шымкент")
++    parser.add_argument("--pick", type=int, default=1, metavar="N",
++                        help="use the Nth search result (default 1)")
++    parser.add_argument("--list", action="store_true", help="only list matches")
++    parser.add_argument("--no-restart", action="store_true",
++                        help="do not restart the DMS shell after writing settings")
++    parser.add_argument("--settings", default=DEFAULT_SETTINGS,
++                        help=f"settings file (default: {DEFAULT_SETTINGS})")
++    args = parser.parse_args()
++
++    try:
++        results = search(args.query)
++    except Exception as e:
++        sys.exit(f"city lookup failed: {e}")
++
++    if not results:
++        sys.exit(f"no city found for {args.query!r} (try the Kazakh name)")
++
++    if args.list or len(results) > 1:
++        for i, r in enumerate(results[:15], 1):
++            region = r.get("region") or ""
++            print(f"{i:2d}. {r['title']}" + (f" — {region}" if region else ""))
++        if args.list:
++            return
++        print()
++
++    if not 1 <= args.pick <= len(results):
++        sys.exit(f"--pick must be between 1 and {len(results)}")
++
++    city = results[args.pick - 1]
++    print(f"selected: {city['title']} ({city['lat']}, {city['lng']}), "
++          f"UTC+{city.get('timezone')}")
++
++    if not os.path.exists(args.settings):
++        sys.exit(f"settings file not found: {args.settings}")
++
++    if not args.no_restart:
++        # Stop first so DMS cannot overwrite the file on shutdown.
++        subprocess.run(["systemctl", "--user", "stop", "dms"], check=False)
++
++    try:
++        update_settings(args.settings, city)
++        print(f"updated:  {args.settings}")
++    finally:
++        if not args.no_restart:
++            subprocess.run(["systemctl", "--user", "start", "dms"], check=False)
++
++    if args.no_restart:
++        print("restart DMS to apply: systemctl --user restart dms")
++
++
++if __name__ == "__main__":
++    main()

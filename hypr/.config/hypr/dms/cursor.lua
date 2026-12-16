@@ -2,5 +2,11 @@
 
 hl.env("HYPRCURSOR_THEME", "Bibata-Modern-Ice")
 hl.env("XCURSOR_THEME", "Bibata-Modern-Ice")
-hl.env("HYPRCURSOR_SIZE", "24")
-hl.env("XCURSOR_SIZE", "24")
+hl.env("HYPRCURSOR_SIZE", "26")
+hl.env("XCURSOR_SIZE", "26")
+
+hl.config({
+	cursor = {
+		hide_on_touch = true,
+	},
+})

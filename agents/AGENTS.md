@@ -17,3 +17,13 @@ Managed with GNU Stow (`~/dotfiles`, one dir per package, `stow -t ~ <packages>`
 ## Project rules
 
 Project rules live in skills / `.cursor/rules`, not here — load `ozimizedu-review` before touching `math-api` or `math-web` (MA-196).
+
+## Design workflow
+
+Tools: Penpot MCP (`penpot`) for reading/editing designs, Playwright MCP (`playwright`) for rendering and screenshots. **Load the `penpot-design` skill before any UI design or design→code work, and fill its verification table with real numbers at the start and at the end of every design task — the rules are re-checked each time, not read once.**
+
+- Follow the existing design or reference if there is one (Penpot file, mockup, or the current UI). Do not invent a new visual language when a reference exists.
+- One accent color. Spacing on an 8px scale. Maximum two fonts.
+- Check contrast (WCAG AA: 4.5:1 for body text, 3:1 for large text and UI edges) and check both mobile (~390px) and desktop (~1440px) widths.
+- After UI changes, screenshot the page with Playwright, critique the screenshot, and fix the problems before saying you're done.
+- Penpot MCP only reaches a file when its browser tab has **MCP → Connect** active; ask, don't guess, if no session is listed.

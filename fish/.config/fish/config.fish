@@ -7,8 +7,6 @@ end
 
 if test -f ~/.cache/dms/starship.toml
     set -gx STARSHIP_CONFIG ~/.cache/dms/starship.toml
-else if test -f ~/.local/state/gruvbox/current/starship.toml
-    set -gx STARSHIP_CONFIG ~/.local/state/gruvbox/current/starship.toml
 end
 starship init fish | source
 
@@ -29,3 +27,6 @@ fish_add_path $ANDROID_HOME/cmdline-tools/latest/bin
 fish_add_path $ANDROID_HOME/platform-tools
 fish_add_path $ANDROID_HOME/emulator
 set -gx CHROME_EXECUTABLE /usr/bin/chromium
+
+# Local secrets live outside any repo (never in dotfiles/projects)
+test -f ~/.secrets/fish/secrets.fish; and source ~/.secrets/fish/secrets.fish

@@ -1,4 +1,4 @@
-# Hyprland keybinds (minimal, Sway-compatible)
+# Hyprland keybinds
 
 `$mod` = Super. Config: `~/.config/hypr/hyprland.lua` (Hyprland 0.57+ is Lua-only).
 
@@ -18,7 +18,7 @@
 | `$mod+/` | keybind cheatsheet |
 | `$mod+Shift+C` | reload Hyprland config |
 | `$mod+Shift+Q` | hyprshutdown |
-| `$mod+Alt+L` | hyprlock |
+| `$mod+Alt+L` | DMS lock (`dms ipc call lock lock`) |
 | `$mod+Space` | switch layout (us/ru) |
 | `$mod+h/j/k/l`, arrows | focus |
 | `$mod+Shift+h/j/k/l`, arrows | move window |
@@ -31,8 +31,6 @@
 | `$mod+S` | pseudotile |
 | `$mod+W` | toggle group (tabbed-ish) |
 | `$mod+Tab` | next window in group |
-| `$mod+Ctrl+Shift+N` | hyprsunset 5000K |
-| `$mod+Ctrl+Alt+N` | hyprsunset off |
 | `$mod+Shift+R` | record screen |
 | `$mod+Ctrl+R` | record region |
 | `$mod+Shift+S` | screenshot region / window |
@@ -42,7 +40,7 @@
 
 Notes:
 
-- `stacking`/`tabbed` from Sway do not exist; use `$mod+W` groups and `$mod+S` pseudotile.
-- Keyboard resize mode (`$mod+R` in Sway) is replaced by `$mod` + right-mouse drag resize.
+- `stacking`/`tabbed` do not exist; use `$mod+W` groups and `$mod+S` pseudotile.
+- Keyboard resize mode is replaced by `$mod` + right-mouse drag resize.
 - Lid close: logind suspends, `hypridle` locks before sleep.
 - No idle autolock (same as before).

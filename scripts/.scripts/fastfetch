@@ -1,9 +1,4 @@
 #!/usr/bin/env bash
-# fastfetch wrapper — follows the current Gruvbox mode without touching
-# ~/.config/fastfetch (the tracked dark fallback stays as-is).
+# fastfetch wrapper — uses the tracked config (~/.config/fastfetch/config.jsonc).
 set -euo pipefail
-cfg="${XDG_STATE_HOME:-$HOME/.local/state}/gruvbox/current/fastfetch.jsonc"
-if [[ -r "$cfg" ]]; then
-  exec /usr/bin/fastfetch --config "$cfg" "$@"
-fi
 exec /usr/bin/fastfetch "$@"

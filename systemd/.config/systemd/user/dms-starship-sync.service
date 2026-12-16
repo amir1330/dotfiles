@@ -1,0 +1,9 @@
+[Unit]
+Description=Regenerate starship palette from DMS colours
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/dotfiles/scripts/dms-starship-sync.py
+
+[Install]
+WantedBy=default.target

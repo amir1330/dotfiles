@@ -137,7 +137,7 @@ check_secrets() {
 # Required tooling
 # ---------------------------------------------------------------------------
 check_tooling() {
-  local tool missing="" required="sway kitty nvim starship stow git"
+  local tool missing="" required="hyprctl kitty nvim starship stow git dms"
   for tool in $required; do
     command -v "$tool" >/dev/null 2>&1 || missing="$missing $tool"
   done

@@ -1,0 +1,12 @@
+[Unit]
+Description=Regenerate starship palette when DMS colours change
+
+[Path]
+PathChanged=%h/.cache/dms/dms-colors.json
+PathModified=%h/.cache/dms/dms-colors.json
+PathChanged=%h/.config/starship.toml
+PathModified=%h/.config/starship.toml
+Unit=dms-starship-sync.service
+
+[Install]
+WantedBy=paths.target

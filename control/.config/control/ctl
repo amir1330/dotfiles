@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# ctl — backend for the control-center rofi hub.
+# ctl — backend for the DMS/TUI control center.
 # Usage: ctl <domain> <action> [args]
 # Domains: wifi bluetooth audio brightness theme display nightlight input power face
-# Every domain supports: status (one-line), menu (rofi lines).
+# Every domain supports: status (one-line), menu (picker lines).
 set -u
 
 notify() { notify-send "Control" "$*" 2>/dev/null || true; }
@@ -87,53 +87,38 @@ bl_action() {
 }
 
 # --------------------------------------------------------------- theme ---
-theme_status() { cat ~/.cache/current-theme 2>/dev/null || echo dark; }
-theme_menu() { theme_status; echo "---"; echo "toggle dark/light"; echo "pick wallpaper"; }
+theme_status() { python3 -c 'import json,os;print(json.load(open(os.path.expanduser("~/.cache/dms/dms-colors.json")))["mode"])' 2>/dev/null || echo dark; }
+theme_menu() { theme_status; echo "---"; echo "open DMS appearance"; echo "pick wallpaper"; }
 theme_action() { case "${1:-}" in
-  pick) dms ipc call dash toggle wallpaper ;;
-  *) ~/.scripts/theme-apply toggle ;;
+  settings|appearance) dms ipc call settings toggle ;;
+  *) dms ipc call dash toggle wallpaper ;;
 esac }
 
 # ------------------------------------------------------------- display ---
-display_status() { swaymsg -t get_outputs 2>/dev/null | python3 -c "import json,sys; print(' '.join(o['name']+':'+str(o['current_mode']['width'])+'x'+str(o['current_mode']['height']) for o in json.load(sys.stdin) if o['active']))" 2>/dev/null || echo unknown; }
+display_status() { hyprctl monitors -j 2>/dev/null | python3 -c "import json,sys; print(' '.join(m['name']+':'+str(m['width'])+'x'+str(m['height']) for m in json.load(sys.stdin) if not m.get('disabled', False)))" 2>/dev/null || echo unknown; }
 display_menu() { display_status; echo "---"; echo "list outputs"; echo "night-light toggle"; }
-display_action() { swaymsg -t get_outputs 2>/dev/null | python3 -m json.tool 2>/dev/null | head -40; }
+display_action() { hyprctl monitors 2>/dev/null | head -40; }
 
 # ---------------------------------------------------------- nightlight ---
-nl_status() { pgrep -x wlsunset >/dev/null && echo "on" || echo "off"; }
-nl_menu() { nl_status; echo "---"; echo "toggle"; echo "on"; echo "off"; }
-nl_action() { case "${1:-}" in
-  on) pgrep -x wlsunset >/dev/null || (wlsunset -T 5000 &);;
-  off) killall wlsunset 2>/dev/null;;
-  *) pgrep -x wlsunset >/dev/null && killall wlsunset 2>/dev/null || (wlsunset -T 5000 &);;
-esac; notify "Night light: $(nl_status)"; }
+nl_status() { echo "DMS"; }
+nl_menu() { echo "DMS Night Mode"; echo "---"; echo "open DMS control center"; }
+nl_action() { dms ipc call control-center toggle; }
 
 # --------------------------------------------------------------- input ---
-input_status() {
-  swaymsg -t get_inputs 2>/dev/null | python3 -c "
-import json,sys
-for i in json.load(sys.stdin):
-    if i.get('type')=='touchpad':
-        print('touchpad', 'enabled' if not i.get('libinput',{}).get('send_events')=='disabled' else 'disabled'); break" 2>/dev/null || echo unknown
-}
-input_menu() { input_status; echo "---"; echo "touchpad toggle"; echo "keyboard layouts: us,ru"; }
-input_action() {
-  local state
-  state=$(swaymsg -t get_inputs 2>/dev/null | python3 -c "
-import json,sys
-for i in json.load(sys.stdin):
-    if i.get('type')=='touchpad': print(i['identifier']); break" 2>/dev/null)
-  [[ -n "$state" ]] && swaymsg input "$state" events toggle 2>/dev/null
-  notify "Input: $(input_status)"
-}
+input_status() { dms ipc call internalKeyboard status 2>/dev/null || echo unknown; }
+input_menu() { echo "internal keyboard: $(input_status)"; echo "---"; echo "toggle internal keyboard"; echo "keyboard layout next"; }
+input_action() { case "${1:-}" in
+  layout) hyprctl switchxkblayout all next >/dev/null 2>&1 ;;
+  *) dms ipc call internalKeyboard toggle 2>/dev/null ;;
+esac; notify "Input: $(input_status)"; }
 
 # --------------------------------------------------------------- power ---
 power_profile() { busctl get-property net.hadess.PowerProfiles /net/hadess/PowerProfiles net.hadess.PowerProfiles ActiveProfile 2>/dev/null | tr -d '"s '; }
 power_status() { echo "$(power_profile) $(cat /sys/class/power_supply/BAT1/capacity 2>/dev/null)%"; }
 power_menu() { power_status; echo "---"; echo "profile next"; echo "lock"; echo "suspend"; echo "reboot"; echo "shutdown"; }
 power_action() { case "${1:-}" in
-  lock) ~/.config/sway/scripts/lock.sh & ;;
-  suspend) ~/.config/sway/scripts/lock.sh & sleep 1; systemctl suspend ;;
+  lock) dms ipc call lock lock ;;
+  suspend) systemctl suspend ;;
   reboot) systemctl reboot ;;
   shutdown) systemctl poweroff ;;
   *) # profile-next: power-saver -> balanced -> performance
@@ -169,6 +154,6 @@ case "$domain" in
   input|touchpad) case "$action" in status) input_status;; menu) input_menu;; *) input_action;; esac;;
   power) case "$action" in status) power_status;; menu) power_menu;; *) power_action "$action";; esac;;
   face|howdy) case "$action" in status) face_status;; menu) face_menu;; *) face_action "$action";; esac;;
-  keybinds) ~/.config/sway/scripts/keybinds.sh & ;;
+  keybinds) dms ipc call keybinds toggle hyprland ;;
   *) echo "usage: ctl <wifi|bluetooth|audio|brightness|theme|display|nightlight|input|power|face|keybinds> <status|menu|action>"; exit 1;;
 esac

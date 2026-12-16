@@ -69,7 +69,6 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user restart hex.service")
     hl.exec_cmd("pkill -f '^python3 /usr/bin/libinput-gestures' ; setsid libinput-gestures -c ~/.config/libinput-gestures/hypr.conf")
     hl.exec_cmd("hypridle")
-    hl.exec_cmd("hyprsunset")
     hl.exec_cmd("udiskie")
 end)
 
@@ -97,7 +96,7 @@ hl.bind(mod .. " + SHIFT + C", function()
 end)
 hl.bind(mod .. " + SHIFT + Q", hl.dsp.exec_cmd("hyprshutdown"))
 
--- night light (hyprsunset) ---------------------------------------------
+-- night light: DMS Night Mode
 
 -- recording ------------------------------------------------------------
 hl.bind(mod .. " + SHIFT + R", hl.dsp.exec_cmd("dms ipc call quickCapture recordToggle"))
@@ -180,3 +179,5 @@ hl.window_rule({ match = { class = "^(Windscribe)$" }, float = true })
 -- DMS layers: no animations (global animations are off anyway)
 hl.layer_rule({ match = { namespace = "^(dms|dms:.*)$" }, no_anim = true })
 require("dms.outputs")
+require("dms.input")
+require("dms.cursor")

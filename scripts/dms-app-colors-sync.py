@@ -106,9 +106,7 @@ def sync_opencode(palette, dark):
         "--v2-state-fg-danger": c("error"),
         "--v2-state-fg-success": c("tertiary"),
     }
-    lines = ["/* square everything in the OpenCode desktop UI */",
-             "*, *::before, *::after {", "  border-radius: 0 !important;", "}",
-             "", "/* DMS/matugen palette */",
+    lines = ["/* DMS/matugen palette */",
              "html:root, body {"]
     for key, value in variables.items():
         lines.append("  %s: %s !important;" % (key, value))
@@ -144,17 +142,16 @@ def sync_pywalfox(palette, mode, dark):
             "cursor": c("primary"),
         },
         "colors": {
-            # Pywalfox uses different palette indices per template: the light
-            # template takes text from color0 and derives the background from
-            # color7, so color0 must stay dark in light mode.
-            "color0": c("on_surface") if not dark else c("background"),
-            "color1": c("surface_container_highest"),
-            "color2": c("surface_container_lowest"),
+            # These indices are used by the Pywalfox templates (light and dark):
+            # background=0, backgroundLight=1, backgroundExtra=2, text=15.
+            "color0": c("surface"),
+            "color1": c("surface_container_low"),
+            "color2": c("surface_container_high"),
             "color3": c("primary"),
             "color4": c("tertiary"),
             "color5": c("secondary"),
             "color6": c("on_tertiary"),
-            "color7": "#c8c2ba" if not dark else c("surface_dim"),
+            "color7": c("surface_container_highest"),
             "color8": c("on_secondary"),
             "color9": c("error_container"),
             "color10": c("primary"),

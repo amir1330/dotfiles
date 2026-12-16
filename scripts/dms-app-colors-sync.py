@@ -119,6 +119,7 @@ def sync_opencode(palette, dark):
     except OSError:
         old = ""
     if old != css:
+        os.makedirs(os.path.dirname(OPENCODE_CSS), exist_ok=True)
         with open(OPENCODE_CSS, "w", encoding="utf-8") as f:
             f.write(css)
 
@@ -172,10 +173,12 @@ def sync_pywalfox(palette, mode, dark):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write(text)
-        subprocess.run(["pywalfox", "dark" if dark else "light"], check=False,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        subprocess.run(["pywalfox", "update"], check=False,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        pywalfox = os.path.join(HOME, ".local/bin/pywalfox")
+        if os.path.exists(pywalfox):
+            subprocess.run([pywalfox, "dark" if dark else "light"], check=False,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run([pywalfox, "update"], check=False,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
 def write_if_changed(path, text):

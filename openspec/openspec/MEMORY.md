@@ -1,3 +1,10 @@
+## 2026-12-16 — main PC (pc) Arch + DMS setup
+
+- New Linux on PC (192.168.10.13, user `amir1330`, hostname `pc`): Arch, Ryzen 5 5600, RTX 3060 (`nvidia-open`, `nvidia_drm.modeset=1 fbdev=1`), Hyprland + DMS. SSH key login configured; `Host pc` updated from old Windows `iskak` to `amir1330`.
+- Imported: Firefox profile, GPG keyring + `~/.password-store` (key passphrase needed to decrypt), DMS settings + prayerTimesEnhanced + quickCapture plugins, wallpapers repo cloned to `~/Wallpapers` (applied `wallpaper_5.jpeg`), Starship/DMS sync units enabled (pywalfox copied to `~/.local/bin`), OpenCode CLI theme `system`.
+- VPN: sing-box Hysteria2 + AmneziaWG configs/polkit installed from root export; enabled `sing-box` + `vpn-exclusive.service`; Hysteria active. AWG activation works from local desktop session (SSH session polkit denies).
+- Laptop dotfiles fix: `dms-app-colors-sync.py` uses `~/.local/bin/pywalfox` and creates opencode CSS dir; `.gitignore` ignores systemd `.wants` dirs created when `~/.config/systemd` is stowed as a symlink.
+
 ## 2026-12-16 — dotfiles cleanup + README refresh
 
 - Dotfiles repo cleaned and pushed to `origin/master` (was 133 commits ahead since Oct 31); legacy Sway/AGS/Qt/theme packages committed as removed, new DMS files (btop static theme, firefox dms-vars.css, dms-starship-sync units) added.

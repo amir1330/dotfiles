@@ -14,3 +14,6 @@ setup-config-coverage.md
 nvim/.config/nvim/colors/
 nvim/.config/nvim/lua/lualine/themes/
 nvim/.config/nvim/lazy-lock.json
+systemd/.config/systemd/user/default.target.wants/
+systemd/.config/systemd/user/paths.target.wants/
+systemd/.config/systemd/user/graphical-session.target.wants/

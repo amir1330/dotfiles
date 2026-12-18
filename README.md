@@ -22,7 +22,7 @@
 | Feature | Description |
 |---|---|
 | **Tiling WM** | Hyprland with DMS bar, dash, launcher, notifications, lock screen and wallpaper. |
-| **Theme engine** | DMS dynamic (matugen `scheme-content`): palette is derived from the wallpaper and synced to GTK, kitty, Firefox (Pywalfox), Cursor, OpenCode, nvim, starship and Hyprland borders. |
+| **Theme engine** | DMS dynamic (matugen `scheme-tonal-spot`, Dux palette): palette is derived from the wallpaper and synced to GTK, kitty, Firefox (Material Fox via DMS), Cursor (DMS VSIX), OpenCode, nvim, starship and Hyprland borders. |
 | **Keyboard-driven** | Vim-style navigation, workspace switching, and a full screenshot/media keybind set. |
 | **Helper scripts** | Firefox launchers, lid handling, OpenCode theming/usage, Moonlight streaming, VPN switching, and self-audit tools. |
 | **Self-auditing** | `setup-health`, `setup-inventory`, and `setup-config-coverage` keep the install honest. |
@@ -56,10 +56,10 @@ Optimise the images (`oxipng`, `pngquant`, or ImageMagick) before committing.
 | Component | Choice | Dotfiles package |
 |---|---|---|
 | WM | [Hyprland](https://hypr.land/) | [`hypr`](hypr/.config/hypr) |
-| Lock screen | DMS lock (`dms ipc call lock lock`) | `~/.local/share/dms` |
+| Lock screen | DMS lock (`dms ipc call lock lock`) | `dux-shell` package (`/usr/bin/dms`) |
 | Shell | Bash + Fish | [`bash`](bash), [`fish`](fish/.config/fish) |
 | Terminal | [Kitty](https://sw.kovidgoyal.net/kitty/) | [`kitty`](kitty/.config/kitty) |
-| Shell (bar, control center, OSD, notifications, launcher, settings) | Dux Modular Shell (dms) | `~/.local/share/dms` + `~/.config/systemd/user/dms.service` |
+| Shell (bar, control center, OSD, notifications, launcher, settings) | Dux Modular Shell (`dux-shell` package) | `/usr/bin/dms` + `/usr/lib/systemd/user/dms.service` |
 | DMS plugins | Quick Capture, face unlock (Howdy), internal keyboard toggle, VPN switch, prayer times | [`dms-plugins`](dms-plugins/.config/dms/plugins) |
 | Editor | [Neovim](https://neovim.io/) (LazyVim) | [`nvim`](nvim/.config/nvim) |
 | Prompt | [Starship](https://starship.rs/) | [`starship`](starship) |
@@ -72,7 +72,7 @@ Optimise the images (`oxipng`, `pngquant`, or ImageMagick) before committing.
 | Recording | Quick Capture (DMS plugin) | `~/.config/dms/plugins/quickCapture` |
 | System monitor | [btop](https://github.com/aristocratos/btop) | [`btop`](btop/.config/btop) |
 | System info | [fastfetch](https://github.com/fastfetch-cli/fastfetch) | [`fastfetch`](fastfetch/.config/fastfetch) |
-| GTK3 / GTK4 theming | DMS matugen (`dank-colors.css`) | [`gtk`](gtk/.config/gtk-3.0), [`gtk4`](gtk4/.config/gtk-4.0) |
+| GTK3 / GTK4 theming | DMS matugen (patched `adw-gtk3` copies for GTK3, `dank-colors.css` for GTK4) | [`gtk`](gtk/.config/gtk-3.0), [`gtk4`](gtk4/.config/gtk-4.0) |
 | Git defaults | [git](https://git-scm.com/) | [`git`](git/.gitconfig) |
 | Music daemon | [mpd](https://www.musicpd.org/) + [ncmpcpp](https://github.com/ncmpcpp/ncmpcpp) | [`mpd`](mpd/.config/mpd) |
 | Helper scripts | PATH via `~/.scripts` | [`scripts`](scripts/.scripts) |
@@ -87,7 +87,7 @@ stow -t ~ agents bash btop cava control dms-plugins fastfetch fish git gtk gtk4 
 
 > You will need [GNU Stow](https://www.gnu.org/software/stow/) installed. After stowing, log out and back into Hyprland.
 > `patches/`, `screenshots/` and `stylus/` are intentionally **not** stowed -- don't use bare `stow -t ~ */`.
-> Firefox userChrome is not auto-stowed: symlink `~/dotfiles/firefox/chrome` to `<firefox-profile>/chrome`.
+> Firefox's Material Fox theme lives in the Firefox profile and is wired by DMS (`matugenBrowserProfiles`).
 
 ### Optional helper dependencies
 
@@ -188,7 +188,7 @@ Agent sessions read [`~/openspec/MEMORY.md`](openspec/openspec/MEMORY.md) at sta
 |---|---|
 | [`control`](control/.config/control) (`ctl` backend) | System-state backend for the TUI settings app: `ctl <domain> status\|menu\|action` (wifi/bt/audio/brightness/theme/display/power/face). |
 | `tuictl` (`~/projects/tuictl`, binary `~/.local/bin/tuictl`) | Standalone TUI control center built on OpenTUI (bun) over `ctl`. |
-| `dms-app-colors-sync.py` / `dms-starship-sync.py` | Keep GTK, kitty, Firefox (Pywalfox), Cursor, OpenCode, nvim, Hyprland borders and starship in sync with the DMS/matugen palette (systemd path units + one run at login; no polling timer). |
+| `dms-app-colors-sync.py` / `dms-starship-sync.py` | Keep OpenCode, live kitty reload, Hyprland borders and starship in sync with the DMS/matugen palette (systemd path units + one run at login; no polling timer). |
 | `firefox` / `firefox-auto` | Launch Firefox normally or with a WebDriver BiDi endpoint for agent control. |
 | `lid-hypr.sh` + `lid-watch.service` | Lid close: lock, panel off, suspend after 180 s; lid open cancels suspend and restores output/keyboard wake. |
 | `oc-usage` / `opencode-desktop-styled` | Show OpenCode Go allowance; launch the OpenCode desktop app with the DMS palette and square corners. |
@@ -200,8 +200,8 @@ Agent sessions read [`~/openspec/MEMORY.md`](openspec/openspec/MEMORY.md) at sta
 
 **DMS dynamic (matugen)** is the single source of truth. There is no separate `theme-apply` anymore.
 
-- DMS reads the wallpaper, generates a Material You palette into `~/.cache/dms/dms-colors.json` and picks light/dark from it (`currentThemeName=dynamic`, `matugenScheme=scheme-content`).
-- On every change DMS writes GTK3/GTK4 (`dank-colors.css`), kitty (`dank-theme.conf`), Hyprland borders (`hypr/dms/colors.lua`) and Firefox CSS; `dms-app-colors.path` triggers `dms-app-colors-sync.service` immediately (it also runs once at login) to sync Pywalfox, Cursor, OpenCode, nvim, gsettings and running-app reloads.
+- DMS reads the wallpaper, generates a Material You palette into `~/.cache/dms/dms-colors.json` and picks light/dark from it (`currentThemeName=dynamic`, `matugenScheme=scheme-tonal-spot`, `matugenSpec=dms`).
+- On every change DMS writes GTK (patched `adw-gtk3` copies + GTK4 `dank-colors.css`), kitty (`dank-theme.conf`/`dank-tabs.conf`), Hyprland borders (`hypr/dms/colors.lua`), the Chromium policy, Firefox Material Fox CSS, and Cursor/Neovim templates; `dms-app-colors.path` triggers `dms-app-colors-sync.service` immediately (it also runs once at login) for OpenCode, live kitty reload, Hyprland borders and running-app state.
 - `dms-starship-sync.path` triggers `dms-starship-sync.service` when `dms-colors.json` or `~/.config/starship.toml` changes (plus once at login); it regenerates `~/.cache/dms/starship.toml`, used by both bash and fish via `STARSHIP_CONFIG`.
 - Change the theme from DMS (wallpaper picker / Appearance settings). The `ctl theme` domain and `tuictl` read the mode from `~/.cache/dms/dms-colors.json`.
 - btop uses a static `dms-static.theme`; Brave/Rider keep their own app-level themes (DMS does not repaint them).

@@ -1,3 +1,23 @@
+## 2026-12-18 — DMS 2.2 theming per docs
+
+- Laptop DMS now official Arch packages: `dux-shell` 2.2.0-1 (extra, `/usr/bin/dms`, `/usr/lib/systemd/user/dms.service`) + `dux-qt-runtime-bin` 0.4.86-1 (AUR). Removed manual `/usr/local/bin/dms`, `/usr/local/share/dux-qt-runtime`, `~/.local/share/dms`, and custom user dms.service. Drop-in `~/.config/systemd/user/dms.service.d/10-path.conf` adds `~/.cargo/bin` so the service finds cargo `matugen` 4.2.0 (`matugen` package not installed).
+- Browser theming per DMS 2.2: `matugenBrowserProfiles=true`, `matugenChromiumPolicy=true`, `matugenTemplatePywalfox=false`. Firefox profile has Material Fox v2.0.0 + DMS `theme-material-blue.css` (backup `.dms-orig`) + 3 user.js prefs; Chromium policy written passwordless via package polkit rule `/usr/share/polkit-1/rules.d/dev.duxlabs.shell.rules`. Removed Pywalfox/custom CSS. Restart Firefox once.
+- LazyVim/nvim: DMS renders stock `dms.lua` + lualine theme; removed custom `sync_neovim`. Kitty includes both `dank-tabs.conf` + `dank-theme.conf`.
+- Cursor: DMS VSIX `danklinux.dms-theme-0.0.3`, theme `Dynamic Base16 DankShell`, no colorCustomizations; removed `sync_cursor`.
+- GTK: installed `adw-gtk-theme`; ran DMS `gtk.sh apply/patch`; gtk-theme `adw-gtk3`/`adw-gtk3-dark`; removed custom GTK3 `gtk.css`/`dms-palette.css` and script GTK sync. Autostart fixed (`dms autostart fix`: nm-applet, anomaly.hex next login).
+- Discord: Vencord installed into user Discord `~/.config/discord/app-1.0.154` with official VencordInstallerCli v1.5.3; `~/.config/Vencord/settings/settings.json` enables `dank-discord.css`. Rerun installer if Discord updates its app version.
+- `dms-app-colors-sync.py` now only OpenCode, live kitty reload, Hyprland borders. `dms update check` recognizes `dux-shell` (pacman). Dotfiles committed/pushed.
+
+## 2026-12-18 — NutriBase sprint plan (remember only, not started)
+
+- Repos in `~/projects/nutribase/{nutribase-api,nutribase-web,nutribase-app}` all synced to `origin/main` (api `1607a72`, web `7f045bf`, app `6234127`).
+- NTB-229 Wazzup (api): account token in settings, sync chats/messages (manager/client/text/dates) + employees; API dialogs + client conversation; webhook/backfill; store in NutriBase DB.
+- NTB-230 amoCRM (api): read-only token/OAuth; API deal/contact/responsible/tasks/fields; link deal ↔ client/chat by phone.
+- NTB-231 QC (api + web): rubric settings, run dialogue scoring via Astra (manual/scheduled), store scores + quotes; aggregate API (manager, modules, dynamics, problem dialogues); admin page.
+- NTB-232 Manager assistant (api + amoCRM widget): deal endpoint (context → Astra → summary/next step/draft), Astra tool endpoints (client history, dialogue, products/stock); private deal-card widget, copy/paste draft, manager sends.
+- NTB-233 AI chatbot (api + web/app): chat endpoint proxying Astra `/ask`, chat history, catalog/stock/delivery tool endpoints, escalation to manager; chat window on site and app.
+- Astra side (ACB-72 NutriBase connector+tools, ACB-73 QC prompt+endpoint, ACB-74 manager assistant prompt+endpoint) is a different project handled by another agent — do not implement here.
+
 ## 2026-12-16 — main PC (pc) Arch + DMS setup
 
 - New Linux on PC (192.168.10.13, user `amir1330`, hostname `pc`): Arch, Ryzen 5 5600, RTX 3060 (`nvidia-open`, `nvidia_drm.modeset=1 fbdev=1`), Hyprland + DMS. SSH key login configured; `Host pc` updated from old Windows `iskak` to `amir1330`.

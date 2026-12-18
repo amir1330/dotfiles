@@ -1,9 +1,7 @@
 #!/usr/bin/env python3
-"""Keep GTK and Firefox in sync with the DMS/matugen palette.
+"""Keep apps in sync with the DMS/matugen palette.
 
-- GTK: neutral Adwaita base + DMS dank-colors.css, light/dark follows DMS mode.
-- Firefox: generates plain CSS variables (no -moz-pref media gate) from
-  ~/.cache/dms/dms-colors.json, imported by userChrome.css.
+- OpenCode palette, live kitty reload and Hyprland borders follow DMS.
 """
 import glob
 import hashlib
@@ -11,36 +9,12 @@ import json
 import os
 import subprocess
 import sys
-import time
 
 HOME = os.path.expanduser("~")
 COLORS = os.path.join(HOME, ".cache/dms/dms-colors.json")
-FIREFOX_CSS = os.path.join(HOME, ".cache/dms/firefox-vars.css")
-CURSOR_SETTINGS = os.path.join(HOME, ".config/Cursor/User/settings.json")
 OPENCODE_CSS = os.path.join(HOME, ".config/ai.opencode.desktop/square.css")
 STATE = os.path.join(HOME, ".cache/dms/app-colors-sync.hash")
-GTK_CSS = os.path.join(HOME, ".config/gtk-3.0/dank-colors.css")
-GTK3_PALETTE = os.path.join(HOME, ".config/gtk-3.0/dms-palette.css")
-NVIM_COLORS = os.path.join(HOME, ".config/nvim/colors/dms.lua")
-NVIM_LUALINE = os.path.join(HOME, ".config/nvim/lua/lualine/themes/dms.lua")
-NVIM_TEMPLATE = os.path.join(HOME, ".local/share/dms/dms/matugen/templates/neovim-colors.lua")
 HYPR_DIR = os.path.join("/run/user/1000/hypr")
-
-
-def gset(key, value):
-    try:
-        cur = subprocess.check_output(
-            ["gsettings", "get", "org.gnome.desktop.interface", key],
-            text=True, stderr=subprocess.DEVNULL,
-        ).strip()
-    except Exception:
-        cur = ""
-    want = "'%s'" % value
-    if cur != want:
-        subprocess.run(
-            ["gsettings", "set", "org.gnome.desktop.interface", key, value],
-            check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
 
 
 def sync_opencode(palette, dark):
@@ -124,221 +98,6 @@ def sync_opencode(palette, dark):
             f.write(css)
 
 
-def sync_pywalfox(palette, mode, dark):
-    if not palette:
-        return
-    c = lambda k, d="#000000": palette.get(k, d)
-    wallpaper = ""
-    try:
-        with open(os.path.join(HOME, ".local/state/dms/session.json"), encoding="utf-8") as f:
-            wallpaper = json.load(f).get("wallpaperPath") or ""
-    except Exception:
-        pass
-    data = {
-        "wallpaper": wallpaper,
-        "alpha": "100",
-        "special": {
-            "background": c("surface"),
-            "foreground": c("on_surface"),
-            "cursor": c("primary"),
-        },
-        "colors": {
-            # These indices are used by the Pywalfox templates (light and dark):
-            # background=0, backgroundLight=1, backgroundExtra=2, text=15.
-            "color0": c("surface"),
-            "color1": c("surface_container_low"),
-            "color2": c("surface_container_high"),
-            "color3": c("primary"),
-            "color4": c("tertiary"),
-            "color5": c("secondary"),
-            "color6": c("on_tertiary"),
-            "color7": c("surface_container_highest"),
-            "color8": c("on_secondary"),
-            "color9": c("error_container"),
-            "color10": c("primary"),
-            "color11": c("on_error_container"),
-            "color12": c("on_primary"),
-            "color13": c("secondary"),
-            "color14": c("inverse_primary"),
-            "color15": c("on_surface"),
-        },
-    }
-    path = os.path.join(HOME, ".cache/wal/colors.json")
-    text = json.dumps(data, indent=2) + "\n"
-    try:
-        old = open(path, encoding="utf-8").read()
-    except OSError:
-        old = ""
-    if old != text:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(text)
-        pywalfox = os.path.join(HOME, ".local/bin/pywalfox")
-        if os.path.exists(pywalfox):
-            subprocess.run([pywalfox, "dark" if dark else "light"], check=False,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            subprocess.run([pywalfox, "update"], check=False,
-                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-
-
-def write_if_changed(path, text):
-    try:
-        old = open(path, encoding="utf-8").read()
-    except OSError:
-        old = ""
-    if old != text:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(text)
-
-
-def sync_neovim(palette):
-    """DMS' matugen worker skips the nvim template; render it from the palette."""
-    if not palette:
-        return
-    try:
-        template = open(NVIM_TEMPLATE, encoding="utf-8").read()
-    except OSError:
-        return
-    text = template.replace("{{colors.source_color.default.hex}}", palette.get("source_color", "#000000"))
-    text = text.replace("{{colors.background.default.hex}}", palette.get("background", "#000000"))
-    write_if_changed(NVIM_COLORS, text)
-    write_if_changed(
-        NVIM_LUALINE,
-        "-- generated by dms-app-colors-sync\n"
-        'return require("lualine.themes._base46")("dms")\n',
-    )
-
-
-def sync_gtk3(palette):
-    """GTK3 widgets use the classic theme_* colour roles, not libadwaita's."""
-    if not palette:
-        return
-    c = lambda k, d="#000000": palette.get(k, d)
-    roles = {
-        "theme_bg_color": c("surface_container"),
-        "theme_fg_color": c("on_surface"),
-        "theme_base_color": c("surface_container_low"),
-        "theme_text_color": c("on_surface"),
-        "theme_selected_bg_color": c("primary"),
-        "theme_selected_fg_color": c("on_primary"),
-        "insensitive_bg_color": c("surface_container_high"),
-        "insensitive_fg_color": c("on_surface_variant"),
-        "insensitive_base_color": c("surface_container"),
-        "theme_unfocused_bg_color": c("surface"),
-        "theme_unfocused_fg_color": c("on_surface"),
-        "theme_unfocused_base_color": c("surface_container_low"),
-        "theme_unfocused_text_color": c("on_surface"),
-        "theme_unfocused_selected_bg_color": c("primary"),
-        "theme_unfocused_selected_fg_color": c("on_primary"),
-        "borders": c("outline_variant"),
-        "solid_borders": c("outline"),
-        "content_view_bg": c("surface_container_low"),
-        "link_color": c("primary"),
-        "error_color": c("error"),
-        "warning_color": c("secondary"),
-        "success_color": c("tertiary"),
-    }
-    lines = ["/* DMS palette for GTK3 widgets (generated; do not edit) */"]
-    for key, value in roles.items():
-        lines.append("@define-color %s %s;" % (key, value))
-    lines.append("")
-    text = "\n".join(lines)
-    try:
-        old = open(GTK3_PALETTE, encoding="utf-8").read()
-    except OSError:
-        old = ""
-    if old != text:
-        with open(GTK3_PALETTE, "w", encoding="utf-8") as f:
-            f.write(text)
-
-
-def sync_cursor(palette, dark):
-    if not palette or not os.path.exists(CURSOR_SETTINGS):
-        return
-    c = lambda k, d="#000000": palette.get(k, d)
-    colors = {
-        "editor.background": c("surface"),
-        "editor.foreground": c("on_surface"),
-        "editorCursor.foreground": c("primary"),
-        "editor.selectionBackground": c("primary_container"),
-        "editorLineNumber.foreground": c("outline"),
-        "editorLineNumber.activeForeground": c("on_surface"),
-        "sideBar.background": c("surface_container_low"),
-        "sideBar.foreground": c("on_surface"),
-        "sideBar.border": c("outline_variant"),
-        "activityBar.background": c("surface_container"),
-        "activityBar.foreground": c("on_surface"),
-        "activityBar.border": c("outline_variant"),
-        "activityBarBadge.background": c("primary"),
-        "activityBarBadge.foreground": c("on_primary"),
-        "statusBar.background": c("surface_container"),
-        "statusBar.foreground": c("on_surface"),
-        "statusBar.border": c("outline_variant"),
-        "titleBar.activeBackground": c("surface_container_low"),
-        "titleBar.activeForeground": c("on_surface"),
-        "titleBar.inactiveBackground": c("surface_container_low"),
-        "titleBar.inactiveForeground": c("on_surface_variant"),
-        "titleBar.border": c("outline_variant"),
-        "editorGroupHeader.tabsBackground": c("surface_container_low"),
-        "editorGroupHeader.tabsBorder": c("outline_variant"),
-        "tab.activeBackground": c("surface"),
-        "tab.activeForeground": c("on_surface"),
-        "tab.inactiveBackground": c("surface_container_low"),
-        "tab.inactiveForeground": c("on_surface_variant"),
-        "tab.border": c("outline_variant"),
-        "panel.background": c("surface_container_low"),
-        "panel.foreground": c("on_surface"),
-        "panel.border": c("outline_variant"),
-        "input.background": c("surface_container_high"),
-        "input.foreground": c("on_surface"),
-        "input.border": c("outline"),
-        "dropdown.background": c("surface_container_high"),
-        "dropdown.foreground": c("on_surface"),
-        "dropdown.border": c("outline"),
-        "button.background": c("primary"),
-        "button.foreground": c("on_primary"),
-        "button.hoverBackground": c("primary_container"),
-        "badge.background": c("primary"),
-        "badge.foreground": c("on_primary"),
-        "list.activeSelectionBackground": c("primary_container"),
-        "list.activeSelectionForeground": c("on_primary_container"),
-        "list.inactiveSelectionBackground": c("surface_container_high"),
-        "list.hoverBackground": c("surface_container_high"),
-        "focusBorder": c("primary"),
-        "menu.background": c("surface_container"),
-        "menu.foreground": c("on_surface"),
-        "quickInput.background": c("surface_container"),
-        "quickInput.foreground": c("on_surface"),
-        "terminal.background": c("surface"),
-        "terminal.foreground": c("on_surface"),
-        "terminalCursor.foreground": c("primary"),
-        "editorWidget.background": c("surface_container"),
-        "editorWidget.border": c("outline_variant"),
-        "editorHoverWidget.background": c("surface_container"),
-        "notifications.background": c("surface_container"),
-        "notifications.foreground": c("on_surface"),
-    }
-    try:
-        with open(CURSOR_SETTINGS, encoding="utf-8") as f:
-            data = json.load(f)
-    except Exception:
-        return
-    data["workbench.colorTheme"] = "Default Dark Modern" if dark else "Default Light Modern"
-    data["workbench.preferredDarkColorTheme"] = "Default Dark Modern"
-    data["workbench.preferredLightColorTheme"] = "Default Light Modern"
-    data["window.autoDetectColorScheme"] = True
-    data["workbench.colorCustomizations"] = colors
-    text = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
-    try:
-        old = open(CURSOR_SETTINGS, encoding="utf-8").read()
-    except OSError:
-        old = ""
-    if old != text:
-        with open(CURSOR_SETTINGS, "w", encoding="utf-8") as f:
-            f.write(text)
-
-
 def hypr_env():
     env = dict(os.environ)
     if not env.get("HYPRLAND_INSTANCE_SIGNATURE"):
@@ -370,20 +129,7 @@ def sync_hyprland(palette):
     hyprctl("eval", expr)
 
 
-def reload_running_apps(dark):
-    # Running GTK apps only reload their user CSS on a theme change.
-    alt = "Adwaita" if dark else "Adwaita-dark"
-    want = "Adwaita-dark" if dark else "Adwaita"
-    gset("gtk-theme", alt)
-    time.sleep(0.12)
-    gset("gtk-theme", want)
-    # libadwaita (GTK4) only re-reads the user CSS when the colour scheme
-    # changes; flip away and back within DMS's 750 ms portal settle window.
-    target = "prefer-dark" if dark else "default"
-    other = "default" if dark else "prefer-dark"
-    gset("color-scheme", other)
-    time.sleep(0.05)
-    gset("color-scheme", target)
+def reload_running_apps():
     # kitty: push the new palette into every running instance immediately
     kitty_colors = os.path.join(HOME, ".config/kitty/dank-theme.conf")
     for sock in glob.glob("/tmp/kitty-*"):
@@ -397,12 +143,11 @@ def reload_running_apps(dark):
 
 def fingerprint():
     h = hashlib.sha256()
-    for path in (COLORS, GTK_CSS):
-        try:
-            with open(path, "rb") as f:
-                h.update(f.read())
-        except OSError:
-            h.update(b"")
+    try:
+        with open(COLORS, "rb") as f:
+            h.update(f.read())
+    except OSError:
+        pass
     return h.hexdigest()
 
 
@@ -425,36 +170,13 @@ def main():
         old_fp = ""
     changed = fp != old_fp
 
-    gset("gtk-theme", "Adwaita-dark" if dark else "Adwaita")
-    gset("color-scheme", "prefer-dark" if dark else "default")
-
-    sync_neovim(palette)
-    sync_gtk3(palette)
-    sync_cursor(palette, dark)
     sync_opencode(palette, dark)
     sync_hyprland(palette)
-    sync_pywalfox(palette, mode, dark)
     if changed:
-        reload_running_apps(dark)
+        reload_running_apps()
         os.makedirs(os.path.dirname(STATE), exist_ok=True)
         with open(STATE, "w", encoding="utf-8") as f:
             f.write(fp)
-
-    if palette:
-        lines = [":root {"]
-        for key, value in palette.items():
-            lines.append("  --md-sys-color-%s: %s;" % (key.replace("_", "-"), value))
-        lines.append("  color-scheme: %s;" % ("dark" if dark else "light"))
-        lines.append("}")
-        css = "\n".join(lines) + "\n"
-        os.makedirs(os.path.dirname(FIREFOX_CSS), exist_ok=True)
-        try:
-            old = open(FIREFOX_CSS, encoding="utf-8").read()
-        except OSError:
-            old = ""
-        if old != css:
-            with open(FIREFOX_CSS, "w", encoding="utf-8") as f:
-                f.write(css)
     return 0
 
 

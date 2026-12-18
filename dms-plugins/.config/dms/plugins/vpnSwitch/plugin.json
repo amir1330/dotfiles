@@ -1,11 +1,14 @@
 {
   "id": "vpnSwitch",
   "name": "Hysteria VPN",
-  "description": "Toggle the Hysteria2 tunnel (sing-box). AmneziaWG is controlled by the built-in VPN tile / NetworkManager.",
+  "description": "Toggle the Hysteria2 tunnel (sing-box).",
   "version": "2.0.0",
   "author": "amir1330",
   "type": "composite",
-  "capabilities": ["control-center", "desktop-widget"],
+  "capabilities": [
+    "control-center",
+    "desktop-widget"
+  ],
   "icon": "bolt",
   "components": {
     "widget": "./VpnWidget.qml"

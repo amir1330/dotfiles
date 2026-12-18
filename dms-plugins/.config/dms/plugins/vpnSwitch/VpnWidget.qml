@@ -24,7 +24,6 @@ PluginComponent {
     function setMode(m): void {
         mode = m;
         Quickshell.execDetached(["/usr/local/bin/vpn-mode", m]);
-        refreshTimer.restart();
     }
 
     function toggle(): void {
@@ -43,18 +42,7 @@ PluginComponent {
         }
     }
 
-    Timer {
-        id: refreshTimer
-        interval: 1200
-        onTriggered: root.refresh()
-    }
-
-    Timer {
-        interval: 3000
-        running: true
-        repeat: true
-        onTriggered: root.refresh()
-    }
+    onCcWidgetExpanded: refresh()
 
     ccWidgetIcon: root.active ? "bolt" : "vpn_key_off"
     ccWidgetPrimaryText: "Hysteria"
@@ -81,6 +69,8 @@ PluginComponent {
         Column {
             width: parent.width
             spacing: Theme.spacingM
+
+            Component.onCompleted: root.refresh()
 
             StyledText {
                 width: parent.width
@@ -114,7 +104,7 @@ PluginComponent {
             StyledText {
                 width: parent.width
                 wrapMode: Text.WordWrap
-                text: "AmneziaWG lives in the built-in VPN tile (NetworkManager). Turning Hysteria2 on disconnects AmneziaWG first."
+                text: "Toggles Hysteria2 (sing-box) on this machine."
                 font.pixelSize: Theme.fontSizeSmall
                 color: Theme.surfaceVariantText
             }
